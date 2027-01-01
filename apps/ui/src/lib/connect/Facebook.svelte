@@ -13,8 +13,8 @@
 
 {#snippet createApp()}
 	<div>
-		<Button class="-mt-1.5 w-full" href="https://developers.facebook.com/apps/creation/" target="_blank" rel="noreferrer">Create your Meta app <ExternalIcon aria-hidden="true" /></Button>
-		<p class="mt-2">Choose <strong class="font-semibold">Manage everything on your Page</strong>. You can skip the business portfolio.</p>
+		<Button class="-mt-1.5 w-full" href="https://developers.facebook.com/apps/" target="_blank" rel="noreferrer">Create your Meta app <ExternalIcon aria-hidden="true" /></Button>
+		<p class="mt-2">Press <strong class="font-semibold">Create App</strong> and choose <strong class="font-semibold">Manage everything on your Page</strong>. You can skip the business portfolio.</p>
 	</div>
 {/snippet}
 

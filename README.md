@@ -218,7 +218,7 @@ terms when you make an app there. The logins are kept in the Keychain, so for no
 
 ### Connect a Facebook Page
 
-1. [Create a Meta app](https://developers.facebook.com/apps/creation/) with **Manage everything on your Page**. You can skip the business portfolio.
+1. In [your Meta apps](https://developers.facebook.com/apps/), press **Create App** and choose **Manage everything on your Page**. You can skip the business portfolio.
 2. In that use case, add `pages_manage_posts`, `pages_read_engagement`, `pages_manage_engagement` and `pages_read_user_content`.
 3. Under **App settings → Basic**, add an icon, a category and the addresses for privacy and data deletion. Both can lead to one public page of your own that says what the app does with data and how to have it deleted. Then press **Publish**. Until then, only you can see what the app posts.
 4. In the [Graph API Explorer](https://developers.facebook.com/tools/explorer/), choose the app and **User Token**, add the same permissions with `pages_show_list` and `business_management`, press **Generate Access Token** and tick your Page.
@@ -233,14 +233,17 @@ terms when you make an app there. The logins are kept in the Keychain, so for no
 ### Connect Instagram
 
 1. The account has to be public, a Business or Creator account, and in your [Meta business portfolio](https://business.facebook.com) under **Settings → Accounts → Instagram accounts**.
-2. [Create a Meta app](https://developers.facebook.com/apps/) with **Manage messaging & content on Instagram** and that portfolio. An older app may not show the next page, so make a new one.
-3. Under **Use cases → Customize → API setup with Unified login**, press **Create new configuration**. Let the token never expire, and keep `instagram_basic`, `instagram_content_publish` and `instagram_manage_comments`.
+2. In [your Meta apps](https://developers.facebook.com/apps/), press **Create App** and choose **Manage messaging & content on Instagram** and that portfolio. Keep it apart from the app for your Page, because [Meta publishes an app with Instagram only for a verified business](https://developers.facebook.com/documentation/instagram-platform/create-an-instagram-app), and a use case can't be removed.
+3. Under **Use cases → Customize → Permissions and features**, add `instagram_basic`, `instagram_content_publish` and `instagram_manage_comments`.
 4. Under **App roles**, add the account as an **Instagram Tester**. Accept it on Instagram's website under **Tester Invites**.
-5. Back in the use case, under **Generate access tokens**, press **Generate token**. In Davandi type the account's name, paste the token and press **Connect**. The next account in the same portfolio needs only steps 1, 4 and 5. An account in another portfolio needs its own app.
+5. In your [Business settings](https://business.facebook.com/settings), open **Users → System users**, press **Add** and make one with **Employee** access. Under **Assign assets**, give it the Meta app and the Instagram account.
+6. Beside it, press **Generate token**. Choose the app and **Never**, and tick only the three permissions of step 3. In Davandi type the account's name, paste the token and press **Connect**.
+
+The next account in the same portfolio needs only steps 1, 4, 5 and 6, with the same system user. An account in another portfolio needs an app and a system user of its own.
 
 - **A picture needs a public address.** [Instagram gets it from there](https://developers.facebook.com/documentation/instagram-platform/content-publishing) and takes only JPEG. The address has to open the file itself, without a redirect, so a GitHub release link doesn't work. The picture can have up to 8 MB and be from 4:5 upright to 1.91:1 wide. An upright photo from a phone is taller, so crop it first.
 - A reel goes up from your computer. An upright MP4 with H.264 and AAC works, up to 300 MB.
-- Look at the first post in a browser where you aren't signed in. If it isn't there, press **Publish** in your Meta app. It asks for a public page about data, as [for Facebook](#connect-a-facebook-page).
+- Look at the first post in a browser where you aren't signed in. If it isn't there, the Meta app has to be published. That needs a verified business, and a public page about data, as [for Facebook](#connect-a-facebook-page). Without those, post on Instagram by hand.
 - Stories and posts with several pictures aren't offered. Comments and numbers from Instagram aren't read yet.
 
 ### Upload to YouTube

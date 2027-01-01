@@ -1476,7 +1476,9 @@ test('Instagram takes a name and a token, and asks less for the next account', a
 	const steps = (folded = false) => [...document.querySelectorAll('ol > li')].filter((l) => !!l.closest('details') === folded).length;
 	const first = { key: '1', name: '@asha', ends_at: null, renew_idle: false, problem: null };
 	await show(Instagram);
-	await settled(() => expect(steps()).toBe(4));
+	await settled(() => expect(steps()).toBe(5));
+	expect(document.body.textContent, 'a button there can end without a token').not.toContain('Unified login');
+	expect(document.querySelector('a[href="https://business.facebook.com/settings"]')).not.toBeNull();
 	write('Instagram name', '@asha');
 	write('Instagram token', 'EAA-made-up-token');
 	state.accounts = { instagram: first };
@@ -1484,7 +1486,7 @@ test('Instagram takes a name and a token, and asks less for the next account', a
 	await settled(() => expect(steps()).toBe(0));
 	expect(sent).toEqual([['PUT', '/api/accounts/instagram', { user: '@asha', token: 'EAA-made-up-token' }]]);
 	press('Add account');
-	await settled(() => expect(steps()).toBe(2));
+	await settled(() => expect(steps()).toBe(3));
 	expect(document.body.textContent).toContain('the Meta app you have');
 	expect(steps(true), 'an account in another portfolio needs an app of its own').toBe(2);
 	press('Not now');
@@ -1497,6 +1499,7 @@ test('Facebook takes a token, and the name of the Page when it is given', async 
 	const steps = () => document.querySelectorAll('ol > li').length;
 	await show(Facebook);
 	await settled(() => expect(steps()).toBe(5));
+	expect(document.querySelector('a[href*="/apps/creation"]'), 'it shows a search page to someone signed out').toBeNull();
 	write('Facebook token', 'EAA-made-up-token');
 	state.accounts = { facebook: { key: '501', name: 'Asha Builds', ends_at: null, renew_idle: false, problem: null } };
 	press('Connect');
