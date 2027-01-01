@@ -123,6 +123,23 @@ fn setup_guides_are_local_and_cannot_operate_accounts() {
     for (reply, (platform, word)) in replies[2..].iter().zip(known) {
         let steps = data(reply)["steps"].to_string();
         assert!(steps.contains(word), "{platform}: {steps}");
+        if matches!(platform, "instagram" | "facebook") {
+            assert!(steps.contains("https://developers.facebook.com/apps/"));
+            assert!(!steps.contains("/apps/creation"));
+            assert!(steps.contains("Never resend"));
+        }
+        if platform == "instagram" {
+            for detail in [
+                "Users → System users",
+                "Employee",
+                "both the Meta app and the Instagram account",
+                "60 days",
+                "Connect again",
+                "another portfolio",
+            ] {
+                assert!(steps.contains(detail), "{detail}: {steps}");
+            }
+        }
     }
     for reply in &replies[refused..] {
         assert!(reply["error"].is_object() || reply["result"]["isError"] == true);

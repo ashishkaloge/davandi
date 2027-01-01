@@ -324,6 +324,12 @@ fn says_what_a_token_does_not_cover() {
         let rig = Rig::new(case(), except(odd));
         let e = rig.connect().err().unwrap().to_string();
         assert!(e.contains(said), "{said}: {e}");
+        if said == none {
+            assert!(
+                e.contains("system user") && e.contains("linked Page"),
+                "{e}"
+            );
+        }
         assert_eq!(rig.server.asked().len(), asked, "{said}");
     }
     // A token in the place of the name is never repeated in the answer.

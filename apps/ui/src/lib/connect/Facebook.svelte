@@ -26,7 +26,7 @@
 {/snippet}
 
 {#snippet publish()}
-	<p>Under <strong class="font-semibold">App settings → Basic</strong>, add an icon, a category and the addresses for privacy and data deletion. Both can lead to one public page of yours that says what the app does with data and how to have it deleted. Then press <strong class="font-semibold">Publish</strong>. Until then, only you can see the posts.</p>
+	<p>Under <strong class="font-semibold">App settings → Basic</strong>, add an icon, a category and the addresses for privacy and data deletion. Both can lead to one public page of yours that says what the app does with data and how to have it deleted. Then press <strong class="font-semibold">Publish</strong>. Until then, people without an app role may not see the posts.</p>
 {/snippet}
 
 {#snippet token()}
