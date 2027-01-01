@@ -97,9 +97,10 @@
 		</li>
 		<li>Switch off <strong>Start at login</strong> under <strong>Settings → General</strong>. Then stop Davandi with Ctrl+C in its Terminal window.</li>
 		<li>
-			Move the folders <code>~/Library/Application Support/Davandi</code> and <code>~/Davandi</code> to the Trash and empty it. Do the same with the two skill
-			folders, if you installed the skill.
+			Back up any posts, media and history you want to keep. Move <code>~/Library/Application Support/Davandi</code> and <code>~/Davandi/posts</code> to the Trash.
+			Leave the rest of <code>~/Davandi</code> in place. It may contain your source code or other files.
 		</li>
+		<li>If you installed the writing skill, save any edits, including <code>SKILL.mine.md</code>, before moving the Davandi skill folders listed above to the Trash.</li>
 		<li>Remove Davandi from your agent, for example with <code>claude mcp remove davandi</code> or <code>codex mcp remove davandi</code>.</li>
 		<li>
 			Delete Davandi’s app, token or app password on each platform’s own site. When you disconnect X or YouTube, Davandi asks X or Google to end the access. The

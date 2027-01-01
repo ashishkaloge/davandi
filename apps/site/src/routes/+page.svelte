@@ -193,8 +193,8 @@
 				command line tools. The <a href={link(PRIVACY.path)}>privacy policy</a> says what Davandi keeps and sends.
 			</p>
 		</div>
-		<pre><code>git clone https://github.com/ashishkaloge/davandi.git
-cd davandi
+		<pre><code>git clone https://github.com/ashishkaloge/davandi.git davandi-source
+cd davandi-source
 npm ci
 npm run release
 ./target/release/davandi</code></pre>

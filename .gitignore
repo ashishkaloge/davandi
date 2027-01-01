@@ -1,4 +1,5 @@
 /target
+/posts/
 node_modules
 .svelte-kit
 /apps/ui/build

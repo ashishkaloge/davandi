@@ -58,8 +58,8 @@ install. For building you need an up-to-date [Rust](https://rustup.rs), an up-to
 or 26, and Apple's command line tools (`xcode-select --install`).
 
 ```sh
-git clone https://github.com/ashishkaloge/davandi.git
-cd davandi
+git clone https://github.com/ashishkaloge/davandi.git davandi-source
+cd davandi-source
 npm ci
 npm run release
 ./target/release/davandi
