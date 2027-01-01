@@ -3,7 +3,9 @@
 mod common;
 
 use common::{Davandi, data, mcp, mcp_with_args, sandbox};
+use davandi_history::db::Db;
 use serde_json::json;
+use std::fs;
 use std::io::{Read, Write};
 use std::net::TcpListener;
 use std::process::Command;
@@ -62,6 +64,7 @@ fn an_agent_never_updates_the_data_under_a_davandi_from_before() {
         ("save_posts", json!({ "posts": [] })),
         ("get_overview", json!({})),
         ("get_performance_report", json!({})),
+        ("set_up_skill", json!({ "wanted": true })),
         ("read_inbox", json!({ "version_id": 1 })),
     ];
     let alone = mcp_with_args(&dir, &["--agent", "studio"], &calls);
@@ -166,6 +169,79 @@ fn tools_reuse_only_the_selected_installation() {
             .success()
     );
     assert!(app.json("/api/status")["version"].is_string());
+}
+
+#[test]
+fn skill_answers_never_contact_or_start_a_dashboard() {
+    let dir = sandbox();
+    let db = Db::open(&dir.join("davandi.db")).unwrap();
+    // Keeping the port bound also prevents a regression from leaving a dashboard running.
+    let socket = TcpListener::bind("127.0.0.1:0").unwrap();
+    socket.set_nonblocking(true).unwrap();
+    let port = socket.local_addr().unwrap().port().to_string();
+    let answer = |args| {
+        let replies = mcp_with_args(&dir, &["--start-on-use", &port], &[("set_up_skill", args)]);
+        assert_eq!(
+            socket.accept().unwrap_err().kind(),
+            std::io::ErrorKind::WouldBlock
+        );
+        replies[1].clone()
+    };
+    let invalid = answer(json!({}));
+    assert!(invalid["error"].is_object() || invalid["result"]["isError"] == true);
+    assert!(db.meta("skill_declined").unwrap().is_none());
+    for wanted in [false, true] {
+        assert!(data(&answer(json!({ "wanted": wanted })))["data"].is_array());
+        assert_eq!(db.meta("skill_declined").unwrap().is_some(), !wanted);
+        assert_eq!(dir.join(".agents/skills/davandi/SKILL.md").exists(), wanted);
+    }
+    assert!(!dir.join("posts").exists());
+    assert!(!dir.join("davandi.lock").exists());
+}
+
+#[test]
+fn skill_answers_leave_pending_post_files_alone() {
+    let dir = sandbox();
+    let db = Db::open(&dir.join("davandi.db")).unwrap();
+    let path = dir.join("posts/bluesky/drafts/pending.json");
+    fs::create_dir_all(path.parent().unwrap()).unwrap();
+    let draft = json!({ "text": "Pending draft" }).to_string();
+    fs::write(&path, &draft).unwrap();
+    for wanted in [false, true] {
+        let replies = mcp(&dir, &[("set_up_skill", json!({ "wanted": wanted }))]);
+        assert!(data(&replies[1])["data"].is_array());
+        assert!(db.posts(1).unwrap().is_empty());
+        assert_eq!(fs::read_to_string(&path).unwrap(), draft);
+        assert!(!dir.join("posts/media").exists());
+    }
+    // The next ordinary posting tool must still pick up the draft.
+    mcp(&dir, &[("get_posting_rules", json!({}))]);
+    assert_eq!(
+        db.posts(1).unwrap()[0].versions[0].draft.text,
+        "Pending draft"
+    );
+}
+
+#[test]
+fn skill_install_keeps_custom_bytes_in_the_other_agent_folder() {
+    let dir = sandbox();
+    let db = Db::open(&dir.join("davandi.db")).unwrap();
+    let file = dir.join(".agents/skills/davandi/SKILL.md");
+    fs::create_dir_all(file.parent().unwrap()).unwrap();
+    let custom = b"\xff\xfeM\0y\0";
+    fs::write(&file, custom).unwrap();
+    for _ in 0..2 {
+        let replies = mcp(&dir, &[("set_up_skill", json!({ "wanted": true }))]);
+        assert!(
+            data(&replies[1])["data"][1]
+                .as_str()
+                .unwrap()
+                .contains("stays as it is")
+        );
+        assert_eq!(fs::read(&file).unwrap(), custom);
+    }
+    assert!(dir.join(".claude/skills/davandi/SKILL.md").is_file());
+    assert!(db.meta("skill_declined").unwrap().is_none());
 }
 
 #[test]

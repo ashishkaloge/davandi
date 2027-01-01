@@ -653,7 +653,7 @@ impl Server {
     }
 
     #[tool(
-        description = "Passes on the user's answer to the skill_offer in get_posting_rules. With true, and only after their yes in this conversation, it adds Davandi's writing skill to the skills folders of Claude Code and Codex. It never replaces one that the user changed. With false no agent offers it again. It changes no post, account or approval rule.",
+        description = "Passes on the user's answer to the skill_offer in get_posting_rules. With true, and only after their yes in this conversation, it adds Davandi's writing skill to the skills folders of Claude Code and Codex. It never replaces one that the user changed. With false no agent offers it again. It never starts the dashboard or syncs posts. It changes no post, account or approval rule.",
         annotations(
             read_only_hint = false,
             destructive_hint = false,
@@ -662,7 +662,11 @@ impl Server {
         )
     )]
     async fn set_up_skill(&self, Parameters(q): Parameters<SkillAnswer>) -> Reply {
-        self.queue(|db, _| crate::skills::answer(db, q.wanted))
+        // Only the preference needs the database. Queue tools also import pending post files.
+        crate::startup::open(&self.path)
+            .and_then(|db| crate::skills::answer(&db, q.wanted))
+            .map(|data| json!({ "data": data }).to_string())
+            .map_err(|e| format!("{e:#}"))
     }
 
     #[tool(
@@ -980,6 +984,7 @@ impl ServerHandler for Server {
         let guide = request.name == "get_setup_guide";
         if let Some(port) = self.start_on_use
             && !guide
+            && request.name != "set_up_skill"
             && self.tool_router.has_route(&request.name)
         {
             let path = self.path.clone();

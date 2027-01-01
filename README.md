@@ -394,7 +394,7 @@ one that you changed.
 | `get_activity` | Stars, forks, commits, issues and releases |
 | `get_youtube` | Your channel: the last 7 counted days, history, videos and where viewers came from |
 | `get_posting_rules` | The rules for approval, formats, length limits, your limits for agents and what is connected |
-| `set_up_skill` | Passes on your yes or no to the writing skill. Never replaces one that you changed. |
+| `set_up_skill` | Records your answer without starting the dashboard or syncing posts. Keeps edited files in any encoding and stops on a read error. |
 | `check_account_health` | Local account status, pauses, limits, queued counts and next times for this profile |
 | `list_posts` | Search with `query` or filter by account, platform, status and time. Returns matching versions only. |
 | `check_duplicates` | Same or similar text on one account, excluding an optional current version |
