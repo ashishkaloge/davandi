@@ -2,22 +2,53 @@
 //! post from going out without a yes are in the MCP connection, not here.
 
 use anyhow::{Context, Result};
+use davandi_history::db::Db;
 use std::path::{Path, PathBuf};
 
 const SKILL: &str = include_str!("../../../skills/davandi/SKILL.md");
 /// What earlier versions installed, so that one nobody touched can be brought up to date.
 const MARK: &str = "davandi/SKILL.original.md";
+/// Each agent, and where it looks for skills in the user's own folder.
+const AGENTS: [(&str, &str); 2] = [("Claude", ".claude/skills"), ("Codex", ".agents/skills")];
+const DECLINED: &str = "skill_declined";
 
-pub fn install(reset: bool) -> Result<()> {
+/// Nobody asks for a skill that they've never heard of, so the agent brings it up.
+const OFFER: &str = "Davandi has an official writing skill for Claude and Codex, and you don't have it yet. \
+Tell the user once in this conversation, without holding up what they asked for. \
+Say that it teaches you how to write for each platform and plan their posts, that it's a file they can change at any time, \
+and that nothing goes out without their yes, with or without it. \
+Ask if they want it, and pass their answer to set_up_skill. Never answer for them.";
+
+/// Says what it did for each agent.
+pub fn install(reset: bool) -> Result<Vec<String>> {
     let home = PathBuf::from(std::env::var_os("HOME").context("HOME is not set")?);
-    for (name, dir) in [
-        ("Claude Code", ".claude/skills"),
-        ("Codex", ".agents/skills"),
-    ] {
-        println!("{name}: {}", put(&home.join(dir), reset)?);
+    let mut said = Vec::new();
+    for (name, dir) in AGENTS {
+        said.push(format!("{name}: {}", put(&home.join(dir), reset)?));
     }
-    println!("Start a new session for it to show up.");
-    Ok(())
+    said.push("Start a new session for it to show up.".into());
+    Ok(said)
+}
+
+/// For an agent that has no skill yet, until the user says no.
+pub fn offer(db: &Db, agent: &str) -> Result<Option<&'static str>> {
+    let dir = AGENTS.iter().find(|(name, _)| *name == agent);
+    let (Some((_, dir)), Some(home)) = (dir, std::env::var_os("HOME")) else {
+        return Ok(None);
+    };
+    let has = Path::new(&home).join(dir).join("davandi/SKILL.md").exists();
+    Ok((!has && db.meta(DECLINED)?.is_none()).then_some(OFFER))
+}
+
+/// The user's answer to the offer. A no is kept, so that no agent asks again.
+pub fn answer(db: &Db, wanted: bool) -> Result<Vec<String>> {
+    let said = if wanted {
+        install(false)?
+    } else {
+        vec!["No agent will offer it again. `davandi skills install` adds it later.".into()]
+    };
+    db.set_meta(DECLINED, (!wanted).then_some("1"))?;
+    Ok(said)
 }
 
 fn put(skills: &Path, reset: bool) -> Result<String> {

@@ -554,6 +554,40 @@ test('MCP settings use the preview database and the selected profile', async () 
 	expect(document.querySelector('a[href="/posting?agent=codex"]')).toBeTruthy();
 });
 
+test('Create ends with a line for each agent, for this port and this data', async () => {
+	page.url = new URL('http://localhost:4748/');
+	app.status = { ...status, data_dir: '/tmp/Test Preview' };
+	await show(Create);
+	const cards = [...document.querySelectorAll('section[aria-label="Connect your agent"] > div')];
+	expect(cards.map((c) => c.querySelector('h2')!.textContent)).toEqual(['Connect Claude', 'Connect Codex']);
+	const from = "/usr/bin/env 'DAVANDI_DATA_DIR=/tmp/Test Preview' '/Users/me/my apps/davandi' mcp --agent";
+	expect(cards.map((c) => c.querySelector('code')!.textContent)).toEqual([
+		`claude mcp add --scope user davandi -- ${from} claude --start-on-use 4748`,
+		`codex mcp add davandi -- ${from} codex --start-on-use 4748`
+	]);
+	const copied: string[] = [];
+	vi.stubGlobal('navigator', { clipboard: { writeText: async (text: string) => void copied.push(text) } });
+	named('Copy the Codex line').click();
+	await vi.waitFor(() => (flushSync(), expect(named('Copied')).toBeTruthy()));
+	expect(copied).toEqual([cards[1]!.querySelector('code')!.textContent]);
+	vi.stubGlobal('navigator', window.navigator);
+});
+
+test('only Create opens Claude and Codex, with a prompt that the user sends', () => {
+	inLayout();
+	flushSync();
+	const links = () => [...document.querySelectorAll<HTMLAnchorElement>('header a')];
+	expect(links().map((a) => a.getAttribute('aria-label'))).toEqual(['Open in Claude', 'Open in Codex']);
+	expect(links().map((a) => a.textContent!.trim())).toEqual(['Open in\u00a0Claude', 'Open in\u00a0Codex']);
+	const [claude, codex] = links().map((a) => new URL(a.href));
+	expect([claude!.href.split('?')[0], codex!.href.split('?')[0]]).toEqual(['claude://code/new', 'codex://new']);
+	expect(claude!.searchParams.get('q')).toContain('with Davandi');
+	expect(codex!.searchParams.get('prompt')).toBe(claude!.searchParams.get('q'));
+	page.url = new URL('http://localhost/schedule');
+	flushSync();
+	expect(links()).toEqual([]);
+});
+
 // ---- Posting ----
 
 const version = (id: number, more: Partial<Version> = {}): Version => ({

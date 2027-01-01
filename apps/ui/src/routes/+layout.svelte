@@ -3,12 +3,13 @@
 	import { onMount } from 'svelte';
 	import { afterNavigate } from '$app/navigation';
 	import { page } from '$app/state';
-	import { MenuIcon, RefreshIcon, SidebarIcon } from '@davandi/ui/icons';
+	import { ExternalIcon, MenuIcon, RefreshIcon, SidebarIcon } from '@davandi/ui/icons';
 	import { Button, IconButton, Modal, NavLink, Notice, Select, Stage } from '@davandi/ui/primitives';
+	import { AGENTS } from '#lib/agents.ts';
 	import ConnectGitHub from '#lib/ConnectGitHub.svelte';
 	import Sidebar from '#lib/Sidebar.svelte';
 	import { ago, date } from '#lib/format.ts';
-	import { ANALYTICS, INBOX, IN_SETTINGS, SETTINGS, settingsSection, titleOf } from '#lib/places.ts';
+	import { ANALYTICS, CREATE, INBOX, IN_SETTINGS, SETTINGS, settingsSection, titleOf } from '#lib/places.ts';
 	import { posts } from '#lib/posts.svelte.ts';
 	import { app, message, RANGES } from '#lib/state.svelte.ts';
 
@@ -73,6 +74,13 @@
 			/>
 			<h1 class="ml-1 min-w-0 flex-1 truncate text-lg font-semibold">{title}</h1>
 			<!-- What only some pages have stands first, so that the rest keeps its place at the edge. -->
+			{#if path === CREATE.href}
+				{#each AGENTS as agent (agent.id)}
+					<Button variant="ghost" class="shrink-0 px-2.5!" href={agent.open} aria-label={`Open in ${agent.label}`} title={`Opens the ${agent.label} app with a short prompt. You press send.`}>
+						<span><span class="max-lg:hidden">Open in&nbsp;</span>{agent.label}</span><ExternalIcon aria-hidden="true" />
+					</Button>
+				{/each}
+			{/if}
 			{#if hasRange}
 				<Select label="Time range" options={RANGES} value={app.weeks} onchange={(w) => app.setWeeks(w)} />
 			{/if}

@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import { Button, Command, Input, Panel, Row, Segmented } from '@davandi/ui/primitives';
+	import { AGENTS, connectLine, quote, server } from '#lib/agents.ts';
 	import PlainPage from '#lib/PlainPage.svelte';
 	import { app } from '#lib/state.svelte.ts';
 
@@ -15,21 +16,8 @@
 	let custom = $state('local');
 	const profile = $derived(selected === 'custom' ? custom.trim() : selected);
 	const valid = $derived(profile !== 'davandi' && /^[a-z](?:[a-z0-9_-]{0,30}[a-z0-9])?$/.test(profile));
-	const cli = $derived(selected === 'claude' || selected === 'codex');
-
-	// Both setup methods must open the same database as this dashboard.
-	const quote = (s: string) => /^[\w@%+=:,./-]+$/.test(s) ? s : `'${s.replaceAll("'", `'\\''`)}'`;
-	const program = $derived(app.status?.program ?? '');
-	const dir = $derived(app.status?.data_dir);
-	const env = $derived(dir ? { DAVANDI_DATA_DIR: dir, ...(app.status?.isolated_home ? { HOME: dir } : {}) } : undefined);
-	const command = $derived(env
-		? ['/usr/bin/env', ...Object.entries(env).map(([key, value]) => quote(key + '=' + value)), quote(program)].join(' ')
-		: quote(program));
-	const args = $derived(['mcp', '--agent', profile, '--start-on-use', page.url.port || '4747']);
-	const setup = $derived(selected === 'claude' ? 'claude mcp add --scope user davandi --' : 'codex mcp add davandi --');
-	const config = $derived(JSON.stringify({
-		mcpServers: { davandi: { command: program, args, env } }
-	}));
+	const cli = $derived(AGENTS.find((a) => a.id === selected));
+	const config = $derived(JSON.stringify({ mcpServers: { davandi: server(app.status, page.url.port, profile) } }));
 </script>
 
 <PlainPage note="Connect each agent once. Its first Davandi request starts the app quietly if needed. Keep your computer awake for scheduled posts.">
@@ -44,7 +32,7 @@
 		{#if valid}
 			{#if cli}
 				<Row title="Run once in Terminal" note="For an existing connection, update its arguments. Omit --start-on-use and its port for manual startup.">
-					<Command label={selected === 'claude' ? 'the Claude Code line' : 'the Codex line'} text={`${setup} ${command} ${args.join(' ')}`} />
+					<Command label={`the ${cli.label} line`} text={connectLine(cli, app.status, page.url.port)} />
 				</Row>
 			{:else}
 				<Row title="Local MCP server" note="Use the command and arguments below in a client that supports stdio. For JSON settings, merge the davandi entry into your existing servers.">
@@ -60,8 +48,9 @@
 		<Row title="Check the connection" note="Open a new chat and ask “Which posting accounts can I use in Davandi, and what’s scheduled this week?”" />
 		{#if cli}
 			<details>
-				<summary class="cursor-pointer font-medium">Optional writing skill for Claude Code and Codex</summary>
-				<div class="mt-3"><Command label="the skill line" text={`${quote(program)} skills install`} /></div>
+				<summary class="cursor-pointer font-medium">Davandi’s writing skill for Claude Code and Codex</summary>
+				<p class="mt-2 text-ink-2">Your agent offers it in a chat about posts until you say yes or no. This line adds it too. It’s a file of yours, so change the tone and formats as you like.</p>
+				<div class="mt-3"><Command label="the skill line" text={`${quote(app.status?.program ?? '')} skills install`} /></div>
 			</details>
 		{/if}
 	</Panel>

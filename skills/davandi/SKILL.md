@@ -38,7 +38,8 @@ configured Davandi executable, port and data folder with `davandi --port PORT st
 authorised. Never guess the installation, enable login startup or treat startup as approval.
 
 This file is the user's to change: tone, formats, examples. The rules on approval are in Davandi's
-connection and hold whatever is written here.
+connection and hold whatever is written here. After an update of Davandi, and with the
+user's yes, `set_up_skill` brings a copy they never changed up to date.
 
 ## Writing posts
 

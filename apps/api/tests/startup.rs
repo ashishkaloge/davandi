@@ -2,7 +2,7 @@
 #![cfg(debug_assertions)]
 mod common;
 
-use common::{Davandi, data, mcp_with_args, sandbox};
+use common::{Davandi, data, mcp, mcp_with_args, sandbox};
 use serde_json::json;
 use std::io::{Read, Write};
 use std::net::TcpListener;
@@ -166,6 +166,43 @@ fn tools_reuse_only_the_selected_installation() {
             .success()
     );
     assert!(app.json("/api/status")["version"].is_string());
+}
+
+#[test]
+fn the_skill_is_offered_until_the_user_answers() {
+    let dir = sandbox();
+    let app = Davandi::start(&dir, &[]);
+    app.wait_for(|_| true);
+    let files = [".claude", ".agents"].map(|f| dir.join(f).join("skills/davandi/SKILL.md"));
+    let rules = || ("get_posting_rules", json!({}));
+    let answer = |wanted: bool| ("set_up_skill", json!({ "wanted": wanted }));
+    let offer = |reply: &serde_json::Value| data(reply)["data"]["skill_offer"].clone();
+
+    // Offering it, or an answer that isn't one, writes nothing.
+    let asked = mcp(&dir, &[rules(), ("set_up_skill", json!({})), rules()]);
+    assert!(offer(&asked[1]).as_str().unwrap().contains("set_up_skill"));
+    assert!(asked[2]["error"].is_object() || asked[2]["result"]["isError"] == true);
+    assert!(offer(&asked[3]).is_string());
+    assert!(files.iter().all(|f| !f.exists()));
+
+    // A no holds in the next conversation too.
+    mcp(&dir, &[answer(false)]);
+    assert!(offer(&mcp(&dir, &[rules()])[1]).is_null());
+    assert!(files.iter().all(|f| !f.exists()));
+
+    // A later yes gives it to both agents, and what the user then changes stays.
+    let added = mcp(&dir, &[answer(true), rules()]);
+    assert!(
+        data(&added[1])["data"][0]
+            .as_str()
+            .unwrap()
+            .contains("Claude")
+    );
+    assert!(offer(&added[2]).is_null());
+    assert!(files.iter().all(|f| f.exists()));
+    std::fs::write(&files[0], "mine").unwrap();
+    mcp(&dir, &[answer(true)]);
+    assert_eq!(std::fs::read_to_string(&files[0]).unwrap(), "mine");
 }
 
 #[test]

@@ -157,6 +157,8 @@ pub fn mcp_with_args(dir: &std::path::Path, args: &[&str], calls: &[(&str, Value
         .env("DAVANDI_NOTES_FILE", dir.join("notes.txt"))
         .env("DAVANDI_DATA_DIR", dir)
         .env("DAVANDI_TEST_STORE", "1")
+        // Or a test could write a skill for the person who runs it.
+        .env("HOME", dir)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .spawn()

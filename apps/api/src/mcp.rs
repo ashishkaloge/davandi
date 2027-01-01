@@ -220,6 +220,12 @@ struct WhichPosts {
     limit: Option<u32>,
 }
 
+#[derive(Deserialize, JsonSchema)]
+struct SkillAnswer {
+    /// What the user said in this conversation: true for yes, false if they don't want it.
+    wanted: bool,
+}
+
 const MOST: usize = 200;
 
 type Reply = Result<String, String>;
@@ -287,10 +293,10 @@ impl Server {
     }
 
     #[tool(
-        description = "What you need before writing posts: each platform's formats with their length limits, how many comments can follow, what needs a picture or video, which platforms are connected and until when, how the user approves posts, how many you may plan for one day, and where the posts are as files.",
+        description = "What you need before writing posts: each platform's formats with their length limits, how many comments can follow, what needs a picture or video, which platforms are connected and until when, how the user approves posts, how many you may plan for one day, and where the posts are as files. When skill_offer has a text, follow it once.",
         annotations(read_only_hint = true, open_world_hint = false)
     )]
-    async fn get_posting_rules(&self) -> Reply {
+    async fn get_posting_rules(&self, ctx: RequestContext<RoleServer>) -> Reply {
         self.queue(|db,scope| {
             let limits = queue::limits(db)?;
             let offset = notify::local_offset_min();
@@ -309,6 +315,7 @@ impl Server {
             let working:Vec<_> = accounts.iter().filter(|(_,list)|list.iter().any(|a|a.is_ready())).map(|(p,_)|p).collect();
             Ok(json!({
                 "rules": RULES,
+                "skill_offer": crate::skills::offer(db, &agent(&ctx))?,
                 "formats": formats::all().filter(|f| f.shown).collect::<Vec<_>>(),
                 "profile": self.profile,
                 "policy":policy,
@@ -643,6 +650,19 @@ impl Server {
     )]
     async fn save_snippet(&self, Parameters(q): Parameters<crate::library::Snippet>) -> Reply {
         self.queue(|db, scope| crate::library::save_snippet(db, scope, q))
+    }
+
+    #[tool(
+        description = "Passes on the user's answer to the skill_offer in get_posting_rules. With true, and only after their yes in this conversation, it adds Davandi's writing skill to the skills folders of Claude Code and Codex. It never replaces one that the user changed. With false no agent offers it again. It changes no post, account or approval rule.",
+        annotations(
+            read_only_hint = false,
+            destructive_hint = false,
+            idempotent_hint = true,
+            open_world_hint = false
+        )
+    )]
+    async fn set_up_skill(&self, Parameters(q): Parameters<SkillAnswer>) -> Reply {
+        self.queue(|db, _| crate::skills::answer(db, q.wanted))
     }
 
     #[tool(

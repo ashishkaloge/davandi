@@ -309,6 +309,7 @@ async fn collects_shows_and_shares() {
             "save_posts",
             "save_snippet",
             "schedule_posts",
+            "set_up_skill",
             "unschedule_posts"
         ]
     );

@@ -48,7 +48,7 @@ npm run release
 ./target/release/davandi
 ```
 
-It opens the dashboard at <http://localhost:4747>, on the page where you write. Overview has agent setup. GitHub and YouTube each have their own reports and connections.
+It opens the dashboard at <http://localhost:4747>, on the page where you write. Its last cards connect Claude and Codex. GitHub and YouTube each have their own reports and connections.
 
 The program is the one file `target/release/davandi`. Copy it to a folder on your PATH, and `davandi` starts it from
 anywhere, as in the examples below.
@@ -322,11 +322,14 @@ claude mcp add --scope user davandi -- "$(which davandi)" mcp --agent claude --s
 codex mcp add davandi -- "$(which davandi)" mcp --agent codex --start-on-use 4747
 ```
 
-Open Davandi once to set up its data. Use **Settings → MCP** to copy the right port and data
-folder for your installation. With `--start-on-use PORT`, a posting or reporting tool starts the
+Open Davandi once to set up its data. The cards at the bottom of **Create** and **Settings → MCP** have these lines with
+the right port and data folder for your installation. With `--start-on-use PORT`, a posting or reporting tool starts the
 dashboard quietly if needed. Opening the agent or listing tools does nothing. Multiple agents
 reuse the same dashboard. It keeps running after the chat closes, until you stop it or shut down.
 The normal scheduler resumes previously approved work. No approval is granted by starting the app.
+
+**Open in Claude** and **Open in Codex** at the top of Create open the desktop app with a short prompt already typed. You
+read it and send it yourself. The buttons need that app, and the agent needs the line above once.
 
 For manual startup, omit `--start-on-use` and its port. A local agent with shell access can also
 run `davandi --port 4747 start` using the same executable and environment. The command checks that
@@ -371,8 +374,9 @@ Replies and likes from MCP start off disabled. Enable them per profile only if y
 obtain explicit approval. Approve every post in Davandi blocks engagement writes through MCP too.
 LinkedIn comment text and author names stay out of MCP. Check those comments in the dashboard.
 
-**The rules are in the connection**, so they hold whatever a skill says. The skill is optional, covers tone and
-formats, and is yours to change:
+**The rules are in the connection**, so they hold whatever a skill says. Davandi also has an official writing skill. It
+covers tone, formats and planning, and is yours to change. Claude and Codex offer it once in a chat about posts when they
+don't have it, and add it only after your yes. After a no they don't ask again. You can add it yourself at any time:
 
 ```sh
 davandi skills install
@@ -390,6 +394,7 @@ one that you changed.
 | `get_activity` | Stars, forks, commits, issues and releases |
 | `get_youtube` | Your channel: the last 7 counted days, history, videos and where viewers came from |
 | `get_posting_rules` | The rules for approval, formats, length limits, your limits for agents and what is connected |
+| `set_up_skill` | Passes on your yes or no to the writing skill. Never replaces one that you changed. |
 | `check_account_health` | Local account status, pauses, limits, queued counts and next times for this profile |
 | `list_posts` | Search with `query` or filter by account, platform, status and time. Returns matching versions only. |
 | `check_duplicates` | Same or similar text on one account, excluding an optional current version |
