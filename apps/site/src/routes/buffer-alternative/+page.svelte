@@ -53,7 +53,7 @@
 	<h2 id="buffer">When Buffer is the better choice</h2>
 	<ul>
 		<li><strong>Your computer is often off or asleep</strong> when a post is due. Buffer posts from its own servers.</li>
-		<li><strong>You want to start in a few minutes</strong>, or you use Windows or a phone. Davandi works only on a Mac, and you build it first.</li>
+		<li><strong>You use Windows or a phone</strong>, or you prefer to sign in on the web. Davandi needs a Mac for posting.</li>
 		<li><strong>You need pictures on X, or video on LinkedIn, Threads, Bluesky or X.</strong> Davandi doesn’t post those yet.</li>
 		<li><strong>You need Pinterest, TikTok, Mastodon, Google Business Profile or Substack.</strong></li>
 		<li><strong>You work as a team.</strong> Buffer’s Team plan has roles and approval. Davandi is made for one person.</li>
@@ -86,7 +86,7 @@
 	<h2 id="move">Moving from Buffer to Davandi</h2>
 	<ol>
 		<li>Keep Buffer as it is. Davandi can’t take over its queue, so the posts that wait there should go out there.</li>
-		<li><a href="{link('/')}#start">Build Davandi</a> and connect one account. Bluesky is the quickest, because it needs only an app password.</li>
+		<li><a href="{link('/')}#start">Install Davandi</a> and connect one account. Bluesky is the quickest, because it needs only an app password.</li>
 		<li>Plan nothing new for that account in Buffer, so that no post goes out twice.</li>
 		<li>Send one post from Davandi and look at it on the platform. Then <a href={link(SCHEDULE.path)}>connect the next account</a>.</li>
 		<li>When a queue in Buffer is empty, disconnect that account there.</li>

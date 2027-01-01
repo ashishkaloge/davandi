@@ -83,7 +83,7 @@
 	</p>
 
 	<h2 id="others">Other open source schedulers</h2>
-	<p>Davandi isn’t alone in this. These projects are free to run yourself, and some of them have a ready app for the Mac, which Davandi doesn’t have yet.</p>
+	<p>These projects are free to run yourself. Some open as Mac apps. You start Davandi in Terminal and use it in your browser.</p>
 	<Table {...OPEN_SOURCE} />
 	<p>
 		This is what each project says about itself, read on {CHECKED} without trying the apps:

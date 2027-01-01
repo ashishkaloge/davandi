@@ -9,8 +9,8 @@ writes your posts, you say yes, and Davandi sends them at the time you chose to 
 Pages, Instagram and YouTube. There's no subscription, no account with us and no server to run. It also keeps your
 GitHub and YouTube numbers in one place, for you and your agents.
 
-It's new and still changing. There's no ready download yet, so [build it once yourself](#start). This repository and
-[its website](https://ashishkaloge.github.io/davandi/) are Davandi's only home, so don't trust a download from anywhere else.
+[Install Davandi with Homebrew](#start) or [build it from source](#build-from-source). The
+[website](https://ashishkaloge.github.io/davandi/) shows how it works.
 
 ![Davandi's Approve page. Claude wrote five posts for LinkedIn, Threads, Bluesky and Facebook, each with its account and time, and they wait for a yes.](docs/approve.webp)
 
@@ -53,9 +53,22 @@ better choice: [Davandi and Buffer](https://ashishkaloge.github.io/davandi/buffe
 
 ## Start
 
-Davandi is made for Macs. You build it once from its source, and the result is one program with nothing else to
-install. For building you need an up-to-date [Rust](https://rustup.rs), an up-to-date [Node](https://nodejs.org) 22, 24
-or 26, and Apple's command line tools (`xcode-select --install`).
+On an Apple silicon or Intel Mac with [Homebrew](https://brew.sh/), run these two lines in Terminal.
+The first installs Davandi from [GitHub Releases](https://github.com/ashishkaloge/davandi/releases). The second starts it.
+
+```sh
+brew install ashishkaloge/tap/davandi
+davandi
+```
+
+The dashboard opens at <http://localhost:4747>, on the page where you write. Its last cards connect Claude and Codex, and **Overview** has the other agents. GitHub and YouTube each have their own reports and connections.
+
+Leave Terminal open while Davandi runs. Press Ctrl+C to stop it and type `davandi` to start it again.
+
+### Build from source
+
+If you prefer to build Davandi yourself, you need an up-to-date [Rust](https://rustup.rs), an up-to-date
+[Node](https://nodejs.org) 22, 24 or 26, and Apple's command line tools (`xcode-select --install`) on a Mac.
 
 ```sh
 git clone https://github.com/ashishkaloge/davandi.git davandi-source
@@ -64,8 +77,6 @@ npm ci
 npm run release
 ./target/release/davandi
 ```
-
-It opens the dashboard at <http://localhost:4747>, on the page where you write. Its last cards connect Claude and Codex, and **Overview** has the other agents. GitHub and YouTube each have their own reports and connections.
 
 The program is the one file `target/release/davandi`. Copy it to a folder on your PATH, and `davandi` starts it from
 anywhere, as in the examples below.
@@ -328,20 +339,34 @@ davandi autostart on
 ```
 
 `davandi autostart off` undoes that. After replacing the program with a newer one, run
-`davandi autostart on` again. Your history and key stay. The Mac may ask once whether the new version
-may use the saved key.
+`davandi autostart on` again.
 
 ### Update Davandi
 
 Once a day Davandi asks GitHub for the number of its newest release, and again after an hour if GitHub couldn't be reached. If that is newer than yours, the dashboard says so, and
 any connected agent mentions it once in a chat and asks if you want to update. Nothing updates by itself, and an agent needs
-your yes first. **Settings → General** shows an update command when Davandi recognises its source folder. Review it first.
+your yes first.
+
+If you started Davandi in Terminal, press Ctrl+C to stop it before updating.
+
+If you installed Davandi with Homebrew, run
+
+```sh
+brew upgrade ashishkaloge/tap/davandi
+```
+
+If you built Davandi yourself, **Settings → General** shows an update command when it recognises the source folder. Review it first.
 It builds the latest `main`, which can include changes made after the release. If you copied the program elsewhere, find
 the original Davandi checkout and verify its origin and branch before building. Copy the new program back to the same place.
 
-Restart the same installation with its usual port and data folder. If you started it in Terminal, press Ctrl+C and repeat
-the command you used. If an agent started it in the background, quit that dashboard before starting it again. If it starts
-at login, sign out and back in. Your posts, history and sign-ins stay. Start a fresh chat to use the new version.
+Restart with your usual command, port and data folder. For a regular Homebrew install, type `davandi`.
+If an agent started it in the background, quit that dashboard before starting it again. If it starts at login,
+run `davandi autostart on` again to restart the background copy and update the login item.
+
+After an update, start Davandi yourself and check your connected accounts before relying on scheduled posts.
+Your Mac may ask whether the new version can read saved sign-ins in the Keychain. If access stays blocked,
+you may need to reconnect the account. If an agent points to an old
+version in Homebrew's Cellar, update its program path to the one shown by `which davandi`. Start a fresh chat.
 `davandi skills install` also brings a writing skill that you never changed up to date.
 
 The request goes to `api.github.com` without your key and holds nothing about you or your posts. GitHub sees your IP address, as

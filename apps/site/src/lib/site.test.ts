@@ -2,6 +2,8 @@ import type { Component } from 'svelte';
 import { render } from 'svelte/server';
 import { describe, expect, test } from 'vitest';
 import workflow from '../../../../.github/workflows/pages.yml?raw';
+import readme from '../../../../README.md?raw';
+import { GET as llms } from '../routes/llms.txt/+server.ts';
 import { TOOL_COUNT } from './facts.ts';
 import { AT_A_GLANCE, OPEN_SOURCE, WITH_BUFFER, WITH_POSTIZ } from './rivals.ts';
 import { PAGES } from './site.ts';
@@ -21,6 +23,15 @@ test('every page is in the list that the menu and the sitemap come from', () => 
 
 test('no two pages share a title, a heading or a description', () => {
 	for (const part of ['title', 'heading', 'description'] as const) expect(new Set(PAGES.map((p) => p[part])).size).toBe(PAGES.length);
+});
+
+test('the Homebrew instructions install and run the same formula in every guide', async () => {
+	const install = 'brew install ashishkaloge/tap/davandi';
+	for (const guide of [readme, drawn.find((page) => page.path === '/')?.text]) {
+		expect(guide?.replace(/\s+/g, ' ')).toContain(`${install} davandi`);
+		expect(guide).toContain('brew upgrade ashishkaloge/tap/davandi');
+	}
+	expect(await llms().text()).toContain(install);
 });
 
 describe.each(drawn)('$path', (page) => {

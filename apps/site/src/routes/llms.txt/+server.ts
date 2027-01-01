@@ -1,4 +1,4 @@
-import { BASE, ORIGIN, REPO } from '#lib/address.ts';
+import { BASE, FORMULA, ORIGIN, REPO } from '#lib/address.ts';
 import { HOME, PAGES, PRIVACY } from '#lib/site.ts';
 
 export const prerender = true;
@@ -13,7 +13,7 @@ export function GET() {
 > Davandi is a free, open source (AGPL-3.0) social media scheduler that runs on your own Mac. Claude Code, Codex, another AI agent or you write the posts, you approve them, and they go out through each platform's official API. It posts to LinkedIn, Threads, X, Bluesky, Facebook Pages, Instagram and YouTube.
 
 - Posting works on a Mac only, and the Mac has to be awake with Davandi running at the time of a post.
-- There is no ready download yet. It is built from source with Rust and Node.
+- On an Apple silicon or Intel Mac with Homebrew, run \`brew install ${FORMULA}\` in Terminal, then \`davandi\`. The README also explains how to build from source.
 - There is no account with us, no subscription and no server of ours. X charges the user's own developer app for each post.
 
 ## Pages
@@ -23,7 +23,7 @@ ${pages.map((page) => line(page.heading, ORIGIN + BASE + page.path, page.descrip
 ## Documentation
 
 ${[
-		line('README', `${REPO}/blob/main/README.md`, 'The full guide: building, connecting each platform, agents, limits and numbers'),
+		line('README', `${REPO}/blob/main/README.md`, 'The full guide to installation, updates, connecting each platform, agents, limits and numbers'),
 		line('Agent instructions', `${REPO}/blob/main/skills/davandi/SKILL.md`, 'The writing skill for AI agents'),
 		line('Security', `${REPO}/blob/main/SECURITY.md`, 'What the dashboard protects, what it can’t, and how to report a problem')
 	].join('\n')}

@@ -220,4 +220,51 @@ mod tests {
             assert!(check_format(bad).is_err(), "{bad}");
         }
     }
+
+    // Run only via scripts/check-keychain.sh, on a disposable hosted Mac.
+    #[cfg(all(target_os = "macos", not(debug_assertions)))]
+    #[test]
+    #[ignore = "requires two independently signed release test builds"]
+    fn keychain_upgrade() -> anyhow::Result<()> {
+        use super::system;
+        use anyhow::ensure;
+        use security_framework::{base::Error, os::macos::keychain::SecKeychain};
+        use std::env::var;
+
+        ensure!(var("GITHUB_ACTIONS")? == "true" && var("RUNNER_ENVIRONMENT")? == "github-hosted");
+        let id = var("DAVANDI_PROBE_ID")?;
+        ensure!(id.len() == 32 && id.bytes().all(|b| b.is_ascii_hexdigit()));
+        let account = format!("release-test-{id}");
+        let sample = format!("fixture-{id}");
+        let step = var("DAVANDI_PROBE_STEP")?;
+        // Changing this compile-time flag changes the signed executable, as an update does.
+        let updated = option_env!("DAVANDI_PROBE_UPDATE").is_some();
+        ensure!(updated == step.starts_with("new-"));
+        let _no_prompts = SecKeychain::disable_user_interaction()?;
+        if matches!(step.as_str(), "save" | "new-save") {
+            ensure!(system::load(&account)?.is_none());
+            system::save(&account, &sample)?;
+        }
+        match system::load(&account) {
+            Ok(value) => ensure!(
+                value.as_ref() == Some(&sample),
+                "Missing or changed fixture"
+            ),
+            Err(error) => {
+                // Only the cross-build read may require fresh authorisation.
+                let code = error.downcast_ref::<Error>().map(|e| e.code());
+                if step == "new-upgrade" && matches!(code, Some(-25293 | -25308 | -25315)) {
+                    println!("Keychain read blocked with prompts disabled ({code:?})");
+                    return Ok(());
+                }
+                return Err(error);
+            }
+        }
+        if matches!(step.as_str(), "cleanup" | "new-cleanup") {
+            system::remove(&account)?;
+            ensure!(system::load(&account)?.is_none());
+        }
+        println!("Keychain fixture verified");
+        Ok(())
+    }
 }
