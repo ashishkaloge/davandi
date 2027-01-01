@@ -94,7 +94,7 @@ impl Publisher for Instagram {
         let mut all = accounts(net, pasted("Instagram", &Given::Token(password))?)?;
         ensure!(
             !all.is_empty(),
-            "This token covers no Instagram account. The account has to be a Business or Creator one and assigned to your app."
+            "This token covers no Instagram account. Check that it is a Business or Creator account. For a system user, check that both the app and account are assigned. For Facebook Login, check the linked Page."
         );
         let Some(at) = all.iter().position(|a| a.name.eq_ignore_ascii_case(name)) else {
             let others: Vec<_> = all.iter().take(5).map(|a| format!("@{}", a.name)).collect();

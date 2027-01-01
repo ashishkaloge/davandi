@@ -190,7 +190,7 @@ terms when you make an app there. The logins are kept in the Keychain, so for no
 | --- | --- | --- |
 | Bluesky | Make an app password and paste it with your handle | Until you take it back |
 | Facebook Page | Make a Meta app and publish it, make a token, extend it and paste it | Until you change your password. Facebook can also end it after 90 days without a post. |
-| Instagram | Make a Meta app in your business portfolio, make yourself a tester, make a token and paste it with the account's name | Until you take it back. Some portfolios only get 60 days. |
+| Instagram | Assign your app and Instagram account to a system user in your business portfolio. Paste its token with the account's name | 60 days, or until revoked if you chose Never |
 | LinkedIn | Choose a personal profile or a company Page. Follow the connection card to request access and generate a token | 60 days. Then you make a new token, which is one step. |
 | Threads | Make a Meta app, add a permission, make yourself a Threads tester, make a token and paste it | Davandi renews it, if it runs at least once in 60 days |
 | X | Make an app, add credits, set it to Native App with Davandi's callback address, paste its Client ID and sign in | It renews itself |
@@ -218,9 +218,9 @@ terms when you make an app there. The logins are kept in the Keychain, so for no
 
 ### Connect a Facebook Page
 
-1. [Create a Meta app](https://developers.facebook.com/apps/creation/) with **Manage everything on your Page**. You can skip the business portfolio.
+1. In [your Meta apps](https://developers.facebook.com/apps/), press **Create App** and choose **Manage everything on your Page**. You can skip the business portfolio.
 2. In that use case, add `pages_manage_posts`, `pages_read_engagement`, `pages_manage_engagement` and `pages_read_user_content`.
-3. Under **App settings → Basic**, add an icon, a category and the addresses for privacy and data deletion. Both can lead to one public page of your own that says what the app does with data and how to have it deleted. Then press **Publish**. Until then, only you can see what the app posts.
+3. Under **App settings → Basic**, add an icon, a category and the addresses for privacy and data deletion. Both can lead to one public page of your own that says what the app does with data and how to have it deleted. Then press **Publish**. Until then, people without an app role may not see the posts.
 4. In the [Graph API Explorer](https://developers.facebook.com/tools/explorer/), choose the app and **User Token**, add the same permissions with `pages_show_list` and `business_management`, press **Generate Access Token** and tick your Page.
 5. Press the **i** beside the token, then **Open in Access Token Tool** and **Extend Access Token**. Paste the new token in Davandi, with the Page's name if it covers several. The next Page needs only steps 4 and 5.
 
@@ -233,14 +233,17 @@ terms when you make an app there. The logins are kept in the Keychain, so for no
 ### Connect Instagram
 
 1. The account has to be public, a Business or Creator account, and in your [Meta business portfolio](https://business.facebook.com) under **Settings → Accounts → Instagram accounts**.
-2. [Create a Meta app](https://developers.facebook.com/apps/) with **Manage messaging & content on Instagram** and that portfolio. An older app may not show the next page, so make a new one.
-3. Under **Use cases → Customize → API setup with Unified login**, press **Create new configuration**. Let the token never expire, and keep `instagram_basic`, `instagram_content_publish` and `instagram_manage_comments`.
+2. In [your Meta apps](https://developers.facebook.com/apps/), press **Create App** and choose **Manage messaging & content on Instagram** and that portfolio. Keep it separate from the app for your Page. [Meta requires a verified business before you can publish the Instagram app](https://developers.facebook.com/documentation/instagram-platform/create-an-instagram-app).
+3. Under **Use cases → Customize → Permissions and features**, add `instagram_basic`, `instagram_content_publish` and `instagram_manage_comments`.
 4. Under **App roles**, add the account as an **Instagram Tester**. Accept it on Instagram's website under **Tester Invites**.
-5. Back in the use case, under **Generate access tokens**, press **Generate token**. In Davandi type the account's name, paste the token and press **Connect**. The next account in the same portfolio needs only steps 1, 4 and 5. An account in another portfolio needs its own app.
+5. In [Business settings](https://business.facebook.com/settings), open **Users → System users**. Choose the system user for Davandi in this portfolio. If there isn't one, press **Add** and choose **Employee** access. Under **Assign assets**, check that it has both the Meta app and the Instagram account.
+6. Beside it, press **Generate token**. Choose the app and tick only the three permissions of step 3. [Meta recommends a 60-day token](https://developers.facebook.com/docs/business-management-apis/system-users/install-apps-and-generate-tokens/). Some portfolios also offer **Never**. In Davandi type the account's name, paste the token and press **Connect**. For an expiring token, use **Connect again** with a fresh token before it expires.
+
+For another account in the same portfolio, follow steps 1, 4, 5 and 6 with the same system user. For a different portfolio, follow all six steps there. If you used a different login method before, check the app, permissions and assignments before generating a new token.
 
 - **A picture needs a public address.** [Instagram gets it from there](https://developers.facebook.com/documentation/instagram-platform/content-publishing) and takes only JPEG. The address has to open the file itself, without a redirect, so a GitHub release link doesn't work. The picture can have up to 8 MB and be from 4:5 upright to 1.91:1 wide. An upright photo from a phone is taller, so crop it first.
 - A reel goes up from your computer. An upright MP4 with H.264 and AAC works, up to 300 MB.
-- Look at the first post in a browser where you aren't signed in. If it isn't there, press **Publish** in your Meta app. It asks for a public page about data, as [for Facebook](#connect-a-facebook-page).
+- After your first approved post, check it while signed out. If you can't see it, check the signed-in account and the app's publication status. Don't send the post again just because it isn't visible. Publishing the app requires a verified business and a public page about data, as [for Facebook](#connect-a-facebook-page).
 - Stories and posts with several pictures aren't offered. Comments and numbers from Instagram aren't read yet.
 
 ### Upload to YouTube

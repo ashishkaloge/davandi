@@ -30,6 +30,11 @@ action. Do not help bypass restrictions.
    Never send a test post. A connection grants no approval. Preserve all existing publishing
    routes, grants and limits. Use only assigned MCP tools for subsequent authorised work.
 
+For Instagram, check which business portfolio owns the account. Guide the user through assigning both the app and the
+account to that portfolio's system user. Some portfolios require a 60-day token. The user reconnects before expiry.
+For Instagram and Facebook Pages, a post missing from signed-out view is no reason to resend it. Have the user check
+the signed-in account and the app's publication status first.
+
 ## Local startup
 
 For ordinary posting and reports, use the relevant tool first. With `--start-on-use` it starts

@@ -1473,23 +1473,50 @@ test('Bluesky takes a handle and an app password, and nothing else', async () =>
 
 test('Instagram takes a name and a token, and asks less for the next account', async () => {
 	const { sent, state } = accounts({});
-	const steps = (folded = false) => [...document.querySelectorAll('ol > li')].filter((l) => !!l.closest('details') === folded).length;
+	const steps = (folded = false) => [...document.querySelectorAll('ol > li')]
+		.filter((l) => !!l.closest('details') === folded)
+		.map((l) => l.textContent!.replace(/\s+/g, ' '));
+	const checkAssets = (step: string) => {
+		expect(step).toContain('Employee');
+		expect(step).toContain('Assign assets');
+		expect(step).toContain('both your Meta app and the Instagram account');
+	};
+	const checkToken = (step: string) => {
+		for (const text of ['Generate token', 'Never', '60 days', 'reconnect before', 'instagram_basic', 'instagram_content_publish', 'instagram_manage_comments']) {
+			expect(step).toContain(text);
+		}
+	};
 	const first = { key: '1', name: '@asha', ends_at: null, renew_idle: false, problem: null };
 	await show(Instagram);
-	await settled(() => expect(steps()).toBe(4));
+	await settled(() => expect(steps()).toHaveLength(5));
+	expect(document.body.textContent, 'a button there can end without a token').not.toContain('Unified login');
+	expect(document.querySelector('a[href="https://business.facebook.com/settings"]')).not.toBeNull();
+	checkAssets(steps()[3]!);
+	checkToken(steps()[4]!);
 	write('Instagram name', '@asha');
 	write('Instagram token', 'EAA-made-up-token');
 	state.accounts = { instagram: first };
 	press('Connect');
-	await settled(() => expect(steps()).toBe(0));
+	await settled(() => expect(steps()).toHaveLength(0));
 	expect(sent).toEqual([['PUT', '/api/accounts/instagram', { user: '@asha', token: 'EAA-made-up-token' }]]);
 	press('Add account');
-	await settled(() => expect(steps()).toBe(2));
-	expect(document.body.textContent).toContain('the Meta app you have');
-	expect(steps(true), 'an account in another portfolio needs an app of its own').toBe(2);
+	await settled(() => expect(steps()).toHaveLength(3));
+	expect(steps()[0]).toContain('Instagram Tester');
+	expect(steps()[1]).toContain('Choose the system user for Davandi');
+	checkAssets(steps()[1]!);
+	checkToken(steps()[2]!);
+	expect(document.querySelector('details')?.textContent).toContain('its own Meta app and system user');
+	expect(steps(true)[0]).toContain('Create App');
+	expect(steps(true)[1]).toContain('Permissions and features');
 	press('Not now');
 	press('Connect again');
-	await settled(() => expect([steps(), steps(true)]).toEqual([1, 0]));
+	await settled(() => expect(steps()).toHaveLength(1));
+	expect(steps()[0]).toContain('Users → System users');
+	checkToken(steps()[0]!);
+	expect(document.querySelector('details')?.open).toBe(false);
+	expect(document.querySelector('summary')?.textContent).toContain('No system user');
+	checkAssets(steps(true)[3]!);
+	expect(sent).toHaveLength(1);
 });
 
 test('Facebook takes a token, and the name of the Page when it is given', async () => {
@@ -1497,6 +1524,7 @@ test('Facebook takes a token, and the name of the Page when it is given', async 
 	const steps = () => document.querySelectorAll('ol > li').length;
 	await show(Facebook);
 	await settled(() => expect(steps()).toBe(5));
+	expect(document.querySelector('a[href*="/apps/creation"]'), 'it shows a search page to someone signed out').toBeNull();
 	write('Facebook token', 'EAA-made-up-token');
 	state.accounts = { facebook: { key: '501', name: 'Asha Builds', ends_at: null, renew_idle: false, problem: null } };
 	press('Connect');
