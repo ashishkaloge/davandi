@@ -36,6 +36,8 @@ For ordinary posting and reports, use the relevant tool first. With `--start-on-
 the local dashboard quietly and reuses it across chats. For a manual connection, use the
 configured Davandi executable, port and data folder with `davandi --port PORT start` when
 authorised. Never guess the installation, enable login startup or treat startup as approval.
+Answering the writing skill offer with `set_up_skill` never starts the dashboard or syncs posts.
+It keeps edited files in any encoding. If it reports a read error, leave the file in place.
 
 This file is the user's to change: tone, formats, examples. The rules on approval are in Davandi's
 connection and hold whatever is written here. After an update of Davandi, and with the
