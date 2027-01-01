@@ -239,9 +239,9 @@ mod tests {
         let step = var("DAVANDI_PROBE_STEP")?;
         // Changing this compile-time flag changes the signed executable, as an update does.
         let updated = option_env!("DAVANDI_PROBE_UPDATE").is_some();
-        ensure!(updated == (step == "upgrade"));
+        ensure!(updated == step.starts_with("new-"));
         let _no_prompts = SecKeychain::disable_user_interaction()?;
-        if step == "save" {
+        if matches!(step.as_str(), "save" | "new-save") {
             ensure!(system::load(&account)?.is_none());
             system::save(&account, &sample)?;
         }
@@ -251,16 +251,16 @@ mod tests {
                 "Missing or changed fixture"
             ),
             Err(error) => {
-                // errSecInteractionNotAllowed or errSecInteractionRequired.
+                // Only the cross-build read may require fresh authorisation.
                 let code = error.downcast_ref::<Error>().map(|e| e.code());
-                if updated && matches!(code, Some(-25308 | -25315)) {
-                    println!("Keychain interaction required");
+                if step == "new-upgrade" && matches!(code, Some(-25293 | -25308 | -25315)) {
+                    println!("Keychain read blocked with prompts disabled ({code:?})");
                     return Ok(());
                 }
                 return Err(error);
             }
         }
-        if step == "cleanup" {
+        if matches!(step.as_str(), "cleanup" | "new-cleanup") {
             system::remove(&account)?;
             ensure!(system::load(&account)?.is_none());
         }

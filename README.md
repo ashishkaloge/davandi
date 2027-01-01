@@ -363,7 +363,9 @@ Restart with your usual command, port and data folder. For a regular Homebrew in
 If an agent started it in the background, quit that dashboard before starting it again. If it starts at login,
 run `davandi autostart on` again to restart the background copy and update the login item.
 
-Your Mac may ask whether the new version can read saved sign-ins in the Keychain. If an agent points to an old
+After an update, start Davandi yourself and check your connected accounts before relying on scheduled posts.
+Your Mac may ask whether the new version can read saved sign-ins in the Keychain. If access stays blocked,
+you may need to reconnect the account. If an agent points to an old
 version in Homebrew's Cellar, update its program path to the one shown by `which davandi`. Start a fresh chat.
 `davandi skills install` also brings a writing skill that you never changed up to date.
 

@@ -38,13 +38,20 @@ probe() {
 probe old save
 probe old read
 status=0
-output=$(probe new upgrade) || status=$?
+output=$(probe new new-upgrade) || status=$?
 printf '%s\n' "$output"
 # A fresh process must still read the original value even if macOS blocked the update.
 probe old cleanup
 [[ $status == 0 ]]
+# Distinguish a cross-build access restriction from a broken Keychain on the new build.
+DAVANDI_PROBE_ID=$(uuidgen | tr -d '-')
+probe new new-save
+probe new new-cleanup
 case "$output" in
     *"Keychain fixture verified"*) result="The updated ad hoc build read the saved test item without a prompt." ;;
-    *"Keychain interaction required"*) result="The original build verified the saved test item. macOS required interaction for the updated ad hoc build." ;;
+    *"Keychain read blocked with prompts disabled"*)
+        result="Each build read its own saved item. macOS blocked the updated build from reading the old item with prompts disabled. Interactive access is unverified."
+        echo "::warning::$result"
+        ;;
     *) exit 1 ;;
 esac
