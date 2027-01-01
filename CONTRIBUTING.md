@@ -21,6 +21,7 @@ Keep one change per pull request. Davandi has one maintainer, so an answer can t
 | Read-only collection from GitHub and YouTube | `libs/sources` |
 | SQL, migrations, history and reports | `libs/history` |
 | Screens and interaction state | `apps/ui` |
+| The public website, and what it says about Davandi and other products | `apps/site` |
 | Accessible primitives, icons and design tokens | `libs/ui` |
 
 Keep one source of truth for each behaviour. Trace the callers and tests before adding a new function or route. Both the dashboard and MCP go through the same Rust publishing checks. The client previews results and collects input. Keep independent expectations in tests so they can catch disagreements.
@@ -50,7 +51,7 @@ npm ci
 npm run verify
 ```
 
-The root script runs UI checks and tests, builds the dashboard before Rust embeds it, checks formatting, runs Clippy and tests the workspace with the lockfile. A warning fails it. If you have to silence one, write the reason beside it. The integration tests use the debug build. A skipped suite is not a passing integration check. For packaging changes also run `npm run release` and check the embedded dashboard on a Mac.
+The root script runs UI checks and tests, builds the dashboard before Rust embeds it, builds the website, checks formatting, runs Clippy and tests the workspace with the lockfile. A warning fails it. If you have to silence one, write the reason beside it. The integration tests use the debug build. A skipped suite is not a passing integration check. For packaging changes also run `npm run release` and check the embedded dashboard on a Mac.
 
 To try a change by hand, stop your own Davandi and start the debug build with a folder of its own
 
@@ -60,6 +61,13 @@ DAVANDI_DATA_DIR=/tmp/davandi-dev DAVANDI_TEST_STORE=1 cargo run -p davandi -- -
 ```
 
 Everything it saves stays in that folder, so your own data and your Keychain are left alone. Run `npm run dev` beside it to work on the screens. Connect test accounts only. Their sign-ins are plain files there, and an approved post really goes out.
+
+The website is plain pages without scripts, cookies or visitor statistics. `npm run dev -w @davandi/site` shows it at
+`/davandi/`. Its tests compare the limits and tools it lists with the Rust code, and a broken link fails the build. What it says about
+another product comes from that product's own page, with the day it was read in `apps/site/src/lib/rivals.ts`. Say when the
+other product is the better choice, and never name a user number, a rating or a quote that we don't have. When main changes, GitHub
+publishes the pages and tells the search engines of [IndexNow](https://www.indexnow.org) which ones have a new date. So change a
+page's `updated` in `apps/site/src/lib/site.ts` when what it says changes, and only then.
 
 The [PR template](.github/pull_request_template.md) has two questions and one box. GitHub checks the rest. It runs the same tests on a Mac and on Linux with a read-only repository token, looks at the licences and known security holes of new packages, and looks for the ticked box. The maintainer then reads the change and merges it as one commit, and main is tested again. Ask for a fresh review if the approved behaviour changes. Keep untrusted PR code out of privileged workflows, and releases separate from merges.
 

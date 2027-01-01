@@ -2,6 +2,7 @@
 node_modules
 .svelte-kit
 /apps/ui/build
+/apps/site/build
 .DS_Store
 *.db
 *.db-*
