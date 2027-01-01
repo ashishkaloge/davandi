@@ -308,15 +308,14 @@ may use the saved key.
 
 Once a day Davandi asks GitHub for the number of its newest release. If that is newer than yours, the dashboard says so, and
 any connected agent mentions it once in a chat and asks if you want to update. Nothing updates by itself, and an agent needs
-your yes first. **Settings → General** has the line to run, with your own folder in it. It looks like this:
+your yes first. **Settings → General** shows an update command when Davandi recognises its source folder. Review it first.
+It builds the latest `main`, which can include changes made after the release. If you copied the program elsewhere, find
+the original Davandi checkout and verify its origin and branch before building. Copy the new program back to the same place.
 
-```sh
-cd davandi && git pull --ff-only && npm ci && npm run release
-```
-
-Then restart Davandi. If you copied the program to another folder, copy the new one there first. If it starts at login, run
-`davandi autostart on` again. Your posts, history and sign-ins stay, and open chats use the new version once you start a new
-one. `davandi skills install` also brings a writing skill that you never changed up to date.
+Restart the same installation with its usual port and data folder. If you started it in Terminal, press Ctrl+C and repeat
+the command you used. If an agent started it in the background, quit that dashboard before starting it again. If it starts
+at login, sign out and back in. Your posts, history and sign-ins stay. Start a fresh chat to use the new version.
+`davandi skills install` also brings a writing skill that you never changed up to date.
 
 The request goes to `api.github.com` without your key and holds nothing about you or your posts. GitHub sees your IP address, as
 with any visit. You can skip one version, or switch the check off in **Settings → General**.
@@ -346,7 +345,8 @@ opencode mcp add davandi --global -- "$(which davandi)" mcp --agent opencode --s
 
 Run only the lines for the agents you use. Cursor has a button instead, in **Settings → MCP**. Open Davandi once to set up its
 data. **Overview** and **Settings → MCP** have these lines with the right port and data folder for your installation, and the
-bottom of **Create** has the first two. With `--start-on-use PORT`, a posting or reporting tool starts the
+bottom of **Create** has the first two. If Davandi cannot read the program path, wait for the dashboard to reconnect
+before copying a command. With `--start-on-use PORT`, a posting or reporting tool starts the
 dashboard quietly if needed. Opening the agent or listing tools does nothing. Multiple agents
 reuse the same dashboard. It keeps running after the chat closes, until you stop it or shut down.
 The normal scheduler resumes previously approved work. No approval is granted by starting the app.

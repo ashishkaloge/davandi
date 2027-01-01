@@ -26,8 +26,11 @@ const LATEST: &str = "update_latest";
 const SKIPPED: &str = "update_skipped";
 const RUNNING: &str = "running_version";
 
-const BUILD: &str = "git pull --ff-only && npm ci && npm run release";
-const RESTART: &str = "Then restart Davandi: press Ctrl+C in its Terminal window and run davandi again, or run davandi autostart on if it starts at login.";
+const RESTART: &str = "Keep the same program path, data folder and port. In Terminal, press Ctrl+C and repeat the original launch command. \
+For a background start, quit just that dashboard and repeat the same start command or use your on-demand agent in a new chat. \
+If Davandi already starts at login, it will use the new version at your next login.";
+const MANUAL: &str = "First locate the original Davandi source and check that it is a clean copy of main from the official repository. \
+If you installed a copy, put the rebuilt program back in the same location.";
 
 type Version = [u32; 3];
 
@@ -54,7 +57,7 @@ pub struct Update {
     /// What changed, on GitHub
     url: &'static str,
     /// One line for Terminal
-    line: String,
+    line: Option<String>,
     /// What to do after it
     then: String,
     /// The user doesn't want to hear about this version again.
@@ -110,7 +113,13 @@ fn available(db: &Db) -> Result<Option<Update>> {
     if !is_on(db)? || latest <= current {
         return Ok(None);
     }
-    let (line, then) = steps(&std::env::current_exe()?.canonicalize()?);
+    // Replacing a running executable can leave an old process without a resolvable path.
+    let line = std::env::current_exe().ok().as_deref().and_then(build_line);
+    let then = if line.is_some() {
+        RESTART.to_owned()
+    } else {
+        format!("{MANUAL} {RESTART}")
+    };
     Ok(Some(Update {
         version: written(latest),
         current: written(current),
@@ -121,36 +130,51 @@ fn available(db: &Db) -> Result<Option<Update>> {
     }))
 }
 
-/// A program that still stands where it was built can name that folder. A copy can't.
-fn steps(program: &Path) -> (String, String) {
-    let folder = program
-        .ancestors()
-        .nth(3)
-        .filter(|f| program.ends_with("target/release/davandi") && f.join(".git").exists());
-    match folder {
-        Some(f) => {
-            let folder = f.display().to_string().replace('\'', r"'\''");
-            (format!("cd '{folder}' && {BUILD}"), RESTART.into())
-        }
-        None => (
-            BUILD.into(),
-            format!(
-                "Run it in the folder that Davandi was built in, and copy target/release/davandi from there to {}. {RESTART}",
-                program.display()
-            ),
-        ),
+/// Never guess a checkout from a copied binary or the agent's current directory.
+fn build_line(program: &Path) -> Option<String> {
+    let program = program.canonicalize().ok()?;
+    let root = program.ancestors().nth(3)?;
+    if !program.ends_with("target/release/davandi")
+        || !root.join("apps/api/Cargo.toml").is_file()
+        || std::fs::read_to_string(root.join(".git/HEAD")).ok()?.trim() != "ref: refs/heads/main"
+    {
+        return None;
     }
+    let manifest = std::fs::read(root.join("package.json")).ok()?;
+    let package: serde_json::Value = serde_json::from_slice(&manifest).ok()?;
+    let folder = root.to_str()?;
+    if package["name"] != "davandi-workspace"
+        || folder.contains('`')
+        || folder.contains(char::is_control)
+    {
+        return None;
+    }
+    let folder = folder.replace('\'', r"'\''");
+    // Check again at execution, including the real origin, without starting Git during a poll.
+    Some(format!(
+        concat!(
+            r#"(cd '{}' && test "$(git rev-parse --show-toplevel)" = "$PWD" && test "$(git branch --show-current)" = main && "#,
+            r#"git remote get-url origin | grep -Exq '(https://github\.com/|git@github\.com:|ssh://git@github\.com/){}(\.git)?' && "#,
+            r#"changes=$(git status --porcelain --untracked-files=normal) && test -z "$changes" && "#,
+            "git pull --ff-only origin main && git diff --quiet FETCH_HEAD && npm ci && npm run release)"
+        ),
+        folder, REPO
+    ))
 }
 
 /// For whichever agent asks. It hears of a version until the user updates or skips it.
 pub fn for_agent(db: &Db) -> Result<Option<String>> {
     Ok(available(db)?.filter(|u| !u.skipped).map(|u| {
+        let instruction = match u.line {
+            Some(line) => format!("After a yes, run this line or give it to them: `{line}`."),
+            None => "There is no verified build command for this installation.".to_owned(),
+        };
         format!(
             "Davandi {} is out, and the user has {}. Tell them once in this conversation, after what they asked for, and ask if they want to update. \
-Their posts, history and sign-ins stay. What changed: {}. \
-Change nothing before their yes here, and never in a scheduled or unattended run. After a yes, run this line or give it to them: `{}`. {} \
+Their posts, history and sign-ins stay. What changed: {}. Explain that building the latest main can include changes since that release. \
+Change nothing before their yes here, and never in a scheduled or unattended run. {instruction} {} \
 If they say no, leave it. In Davandi, under Settings, General, they can skip this version or turn the check off.",
-            u.version, u.current, u.url, u.line, u.then
+            u.version, u.current, u.url, u.then
         )
     }))
 }
@@ -259,20 +283,77 @@ mod tests {
     }
 
     #[test]
-    fn the_line_names_the_folder_only_where_the_source_is() {
-        let root = std::env::temp_dir().join(format!("davandi-it's-{}", std::process::id()));
+    fn the_line_requires_a_davandi_source_checkout_on_main() {
+        use std::fs;
+        let root = std::env::temp_dir().join(format!("davandi it's-{}", getrandom::u64().unwrap()));
+        fs::create_dir(&root).unwrap();
         let program = root.join("target/release/davandi");
-        let (line, then) = steps(&program);
-        assert_eq!(line, BUILD);
-        assert!(then.contains(&program.display().to_string()), "{then}");
-        std::fs::create_dir_all(root.join(".git")).unwrap();
-        let (line, then) = steps(&program);
-        assert!(
-            line.starts_with("cd '") && line.contains(r"it'\''s"),
-            "{line}"
+        assert_eq!(build_line(&program), None);
+        fs::create_dir_all(program.parent().unwrap()).unwrap();
+        fs::write(&program, "").unwrap();
+        fs::create_dir(root.join(".git")).unwrap();
+        fs::write(root.join(".git/HEAD"), "ref: refs/heads/main\n").unwrap();
+        assert_eq!(build_line(&program), None);
+        fs::create_dir_all(root.join("apps/api")).unwrap();
+        fs::write(root.join("apps/api/Cargo.toml"), "").unwrap();
+        let manifest = root.join("package.json");
+        fs::write(&manifest, r#"{"name":"unrelated"}"#).unwrap();
+        assert_eq!(build_line(&program), None);
+        fs::write(&manifest, r#"{"name":"davandi-workspace"}"#).unwrap();
+        let line = build_line(&program).unwrap();
+        assert!(line.contains(r"it'\''s"));
+        check_guards(&line);
+        fs::write(root.join(".git/HEAD"), "ref: refs/heads/feature\n").unwrap();
+        assert_eq!(build_line(&program), None);
+        fs::remove_dir_all(&root).unwrap();
+    }
+
+    // Run only against shell stand-ins. The checkout may have changed since the notice appeared.
+    fn check_guards(line: &str) {
+        let script = format!(
+            r#"
+            git() {{
+                case "$1" in
+                    rev-parse) echo "$PWD" ;;
+                    branch) echo "$branch" ;;
+                    remote) echo "$remote" ;;
+                    status) echo "$dirty" ;;
+                    pull) echo pull ;;
+                    diff) return 0 ;;
+                    *) return 1 ;;
+                esac
+            }}
+            npm() {{ echo "npm $*"; }}
+            {line}"#
         );
-        assert!(line.ends_with(BUILD));
-        assert_eq!(then, RESTART);
-        std::fs::remove_dir_all(&root).unwrap();
+        let official = "https://github.com/ashishkaloge/davandi.git";
+        for (branch, remote, dirty, allowed) in [
+            ("main", official, "", true),
+            ("main", "git@github.com:ashishkaloge/davandi.git", "", true),
+            ("feature", official, "", false),
+            (
+                "main",
+                "https://github.com/elsewhere/davandi.git",
+                "",
+                false,
+            ),
+            ("main", official, " M README.md", false),
+        ] {
+            let output = std::process::Command::new("/bin/sh")
+                .arg("-c")
+                .arg(&script)
+                .env("branch", branch)
+                .env("remote", remote)
+                .env("dirty", dirty)
+                .output()
+                .unwrap();
+            assert_eq!(output.status.success(), allowed);
+            let expected = if allowed {
+                "pull\nnpm ci\nnpm run release\n"
+            } else {
+                ""
+            };
+            assert_eq!(output.stdout, expected.as_bytes());
+        }
     }
 }

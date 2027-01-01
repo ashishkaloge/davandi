@@ -106,6 +106,7 @@ beforeEach(() => {
 	answers['/api/posting'] = rules;
 	answers['/api/posts'] = [];
 	app.status = null;
+	app.offline = '';
 	app.repos = [];
 	posts.list = [];
 	posts.rules = null;
@@ -554,6 +555,33 @@ test('MCP settings use the preview database and the selected profile', async () 
 	expect(document.querySelector('a[href="/posting?agent=codex"]')).toBeTruthy();
 });
 
+test('Create waits for a program path even when the post editor loads first', async () => {
+	app.offline = 'Waiting for Davandi';
+	await show(Create);
+	const cards = named('Connect your agent');
+	expect(cards.textContent).toContain('confirm its location');
+	expect(cards.querySelector('code')).toBeNull();
+	await app.poll();
+	flushSync();
+	expect(cards.querySelectorAll('code')).toHaveLength(2);
+});
+
+test('MCP setup hides commands and the Cursor installer until the path is known and current', async () => {
+	app.status = { ...status, program: '' };
+	await show(Mcp);
+	expect(document.body.textContent).toContain('confirm its location');
+	expect(document.querySelector('code')).toBeNull();
+	page.url = new URL('http://localhost/mcp?agent=cursor');
+	app.status = status;
+	app.offline = 'Waiting for Davandi';
+	flushSync();
+	expect(document.querySelector('code, a[href^="cursor:"]')).toBeNull();
+	await app.poll();
+	flushSync();
+	expect(document.querySelector('a[href^="cursor:"]')).toBeTruthy();
+	expect(document.querySelector('code')?.textContent).toContain(status.program);
+});
+
 test('each agent gets a line in the form that its own command takes', async () => {
 	app.status = { ...status, data_dir: '/tmp/Test Preview' };
 	const env = "/usr/bin/env 'DAVANDI_DATA_DIR=/tmp/Test Preview' '/Users/me/my apps/davandi'";
@@ -602,12 +630,29 @@ test('a new version is news on every page until the user skips it', async () => 
 
 	// Settings keeps it, with the line and what comes after.
 	const general = await show(General);
+	expect(general).toContain('latest code on main');
+	expect(general).toContain('changes since this release');
+	expect(general.indexOf('Review the changes')).toBeGreaterThan(-1);
+	expect(general.indexOf('Review the changes')).toBeLessThan(general.indexOf(available.line));
 	expect(general).toContain("cd '/Users/me/davandi' && git pull");
 	expect(general).toContain('Then restart Davandi.');
 	expect(general).not.toContain('Skip this version');
 	named('Look for new versions').click();
 	await vi.waitFor(() => expect(sent).toHaveLength(2));
 	expect(sent[1]).toEqual(['/api/updates', { on: false }]);
+});
+
+test('General shows only manual update instructions when the source folder is unknown', async () => {
+	const available = {
+		version: '9.1.0', current: '0.8.0', url: 'https://example.org/releases', line: null,
+		then: 'Find the original Davandi source folder.', skipped: false
+	};
+	app.status = { ...status, updates: { ...status.updates, available } };
+	const general = await show(General);
+	expect(general).toContain(available.then);
+	expect(general).not.toContain('Terminal');
+	expect(named('Copy the update line')).toBeNull();
+	expect(document.querySelector('a[href="https://example.org/releases"]')).toBeTruthy();
 });
 
 test('Create ends with a line for each agent, for this port and this data', async () => {

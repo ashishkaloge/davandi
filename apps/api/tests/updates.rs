@@ -31,6 +31,12 @@ async fn a_new_version_reaches_every_agent_until_it_is_skipped() {
     let status = app.wait_for(|s| s["updates"]["available"].is_object());
     assert_eq!(status["updates"]["available"]["version"], "99.0.0");
     assert_eq!(status["updates"]["available"]["skipped"], false);
+    // A debug binary is outside a verified release installation.
+    assert_eq!(status["updates"]["available"]["line"], Value::Null);
+    let then = status["updates"]["available"]["then"].as_str().unwrap();
+    assert!(then.contains("original Davandi source"));
+    assert!(then.contains("same program path, data folder and port"));
+    assert!(!then.contains("autostart on"));
 
     let told = |agent: &str| -> Vec<Value> {
         let calls = [
@@ -49,6 +55,9 @@ async fn a_new_version_reaches_every_agent_until_it_is_skipped() {
             let text = text.as_str().unwrap();
             assert!(text.contains("Davandi 99.0.0 is out"), "{text}");
             assert!(text.contains("before their yes"), "{text}");
+            assert!(text.contains("changes since that release"), "{text}");
+            assert!(text.contains("no verified build command"), "{text}");
+            assert!(!text.contains("git pull") && !text.contains("npm ci"));
         }
     }
 

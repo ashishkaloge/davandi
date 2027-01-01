@@ -170,8 +170,8 @@ export interface Updates {
 		current: string;
 		/** What changed, on GitHub */
 		url: string;
-		/** One line for Terminal, and what to do after it */
-		line: string;
+		/** A command only when Davandi can identify the source folder */
+		line: string | null;
 		then: string;
 		skipped: boolean;
 	} | null;

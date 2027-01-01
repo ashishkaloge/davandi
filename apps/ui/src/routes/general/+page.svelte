@@ -46,12 +46,15 @@
 				{/snippet}
 			</Row>
 			{#if update}
-				<Row title={`Davandi ${update.version} is out`} note={`You have ${update.current}. Your posts, history and sign-ins stay. Run this in Terminal.`}>
+				<Row title={`Davandi ${update.version} is out`} note={`You have ${update.current}. Your posts, history and sign-ins stay.`}>
 					{#snippet control()}
 						<Button variant="ghost" href={update.url} target="_blank" rel="noreferrer">See what changed</Button>
 						{#if !update.skipped}<Button onclick={() => change(() => api.updates({ skip: update.version }))}>Skip this version</Button>{/if}
 					{/snippet}
-					<Command label="the update line" text={update.line} />
+					{#if update.line}
+						<p class="mb-3 text-ink-2">This builds the latest code on <code>main</code>, which may include changes since this release. Review the changes before running this command in Terminal.</p>
+						<Command label="the update line" text={update.line} />
+					{/if}
 					<p class="mt-3 wrap-anywhere text-ink-2">{update.then}</p>
 				</Row>
 			{/if}

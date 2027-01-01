@@ -84,6 +84,11 @@ class App {
 		return !!this.status && (this.status.has_key || this.status.youtube.connected);
 	}
 
+	/** Don't give an agent a missing path or one from an earlier dashboard session. */
+	get agentSetup() {
+		return !this.offline && this.status?.program?.trim() ? this.status : null;
+	}
+
 	/** Pages read this inside an effect, so that they load again after each sync. */
 	get version() {
 		return versionOf(this.status);

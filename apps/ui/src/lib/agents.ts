@@ -42,17 +42,17 @@ export const agentName = (id: string) => AGENTS.find((a) => a.id === id)?.label 
 export const quote = (s: string) => /^[\w@%+=:,./-]+$/.test(s) ? s : `'${s.replaceAll("'", `'\\''`)}'`;
 
 /** How an agent starts Davandi. It has to open the same data as this dashboard, on the same port. */
-export function server(status: Status | null, port: string, profile: string) {
-	const dir = status?.data_dir;
+export function server(status: Status, port: string, profile: string) {
+	const dir = status.data_dir;
 	return {
-		command: status?.program ?? '',
+		command: status.program,
 		args: ['mcp', '--agent', profile, '--start-on-use', port || '4747'],
-		env: dir ? { DAVANDI_DATA_DIR: dir, ...(status?.isolated_home ? { HOME: dir } : {}) } : undefined
+		env: dir ? { DAVANDI_DATA_DIR: dir, ...(status.isolated_home ? { HOME: dir } : {}) } : undefined
 	};
 }
 
 /** The same as one line for Terminal. */
-export function connectLine(agent: Agent, status: Status | null, port: string) {
+export function connectLine(agent: Agent, status: Status, port: string) {
 	const { command, args, env } = server(status, port, agent.id);
 	const set = env ? ['/usr/bin/env', ...Object.entries(env).map(([key, value]) => quote(key + '=' + value))] : [];
 	// Gemini needs the program before the two dashes, and everyone else after them.
@@ -61,7 +61,7 @@ export function connectLine(agent: Agent, status: Status | null, port: string) {
 }
 
 /** Cursor's own link. It shows the command and asks before it adds anything. */
-export function cursorLink(status: Status | null, port: string) {
+export function cursorLink(status: Status, port: string) {
 	const bytes = new TextEncoder().encode(JSON.stringify(server(status, port, 'cursor')));
 	const config = btoa(Array.from(bytes, (b) => String.fromCharCode(b)).join(''));
 	return `cursor://anysphere.cursor-deeplink/mcp/install?name=davandi&config=${encodeURIComponent(config)}`;
