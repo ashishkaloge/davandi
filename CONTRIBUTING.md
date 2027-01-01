@@ -63,4 +63,8 @@ Everything it saves stays in that folder, so your own data and your Keychain are
 
 The [PR template](.github/pull_request_template.md) has two questions and one box. GitHub checks the rest. It runs the same tests on a Mac and on Linux with a read-only repository token, looks at the licences and known security holes of new packages, and looks for the ticked box. The maintainer then reads the change and merges it as one commit, and main is tested again. Ask for a fresh review if the approved behaviour changes. Keep untrusted PR code out of privileged workflows, and releases separate from merges.
 
+Only a release tells users that there is something new. The maintainer raises the version in `Cargo.toml` and the two
+`package.json` files of `apps/ui` and `libs/ui`, updates both lockfiles and merges that first. The release then gets the tag
+`v` and three numbers, such as `v0.9.0`. Davandi reads only that number and ignores drafts, pre-releases and any other tag.
+
 Follow [the security reporting guide](SECURITY.md) for private issues.

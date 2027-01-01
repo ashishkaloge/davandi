@@ -48,7 +48,7 @@ npm run release
 ./target/release/davandi
 ```
 
-It opens the dashboard at <http://localhost:4747>, on the page where you write. Its last cards connect Claude and Codex. GitHub and YouTube each have their own reports and connections.
+It opens the dashboard at <http://localhost:4747>, on the page where you write. Its last cards connect Claude and Codex, and **Overview** has the other agents. GitHub and YouTube each have their own reports and connections.
 
 The program is the one file `target/release/davandi`. Copy it to a folder on your PATH, and `davandi` starts it from
 anywhere, as in the examples below.
@@ -304,6 +304,22 @@ davandi autostart on
 `davandi autostart on` again. Your history and key stay. The Mac may ask once whether the new version
 may use the saved key.
 
+### Update Davandi
+
+Once a day Davandi asks GitHub for the number of its newest release. If that is newer than yours, the dashboard says so, and
+any connected agent mentions it once in a chat and asks if you want to update. Nothing updates by itself, and an agent needs
+your yes first. **Settings → General** shows an update command when Davandi recognises its source folder. Review it first.
+It builds the latest `main`, which can include changes made after the release. If you copied the program elsewhere, find
+the original Davandi checkout and verify its origin and branch before building. Copy the new program back to the same place.
+
+Restart the same installation with its usual port and data folder. If you started it in Terminal, press Ctrl+C and repeat
+the command you used. If an agent started it in the background, quit that dashboard before starting it again. If it starts
+at login, sign out and back in. Your posts, history and sign-ins stay. Start a fresh chat to use the new version.
+`davandi skills install` also brings a writing skill that you never changed up to date.
+
+The request goes to `api.github.com` without your key and holds nothing about you or your posts. GitHub sees your IP address, as
+with any visit. You can skip one version, or switch the check off in **Settings → General**.
+
 ## Connect agents
 
 **You control account setup.** Ask your agent to guide you through creating a business
@@ -320,10 +336,17 @@ with independent browser or shell access still needs to follow these rules outsi
 ```sh
 claude mcp add --scope user davandi -- "$(which davandi)" mcp --agent claude --start-on-use 4747
 codex mcp add davandi -- "$(which davandi)" mcp --agent codex --start-on-use 4747
+gemini mcp add -s user davandi "$(which davandi)" -- mcp --agent gemini --start-on-use 4747
+copilot mcp add davandi -- "$(which davandi)" mcp --agent copilot --start-on-use 4747
+grok mcp add davandi -- "$(which davandi)" mcp --agent grok --start-on-use 4747
+agy mcp add davandi -- "$(which davandi)" mcp --agent antigravity --start-on-use 4747
+opencode mcp add davandi --global -- "$(which davandi)" mcp --agent opencode --start-on-use 4747
 ```
 
-Open Davandi once to set up its data. The cards at the bottom of **Create** and **Settings → MCP** have these lines with
-the right port and data folder for your installation. With `--start-on-use PORT`, a posting or reporting tool starts the
+Run only the lines for the agents you use. Cursor has a button instead, in **Settings → MCP**. Open Davandi once to set up its
+data. **Overview** and **Settings → MCP** have these lines with the right port and data folder for your installation, and the
+bottom of **Create** has the first two. If Davandi cannot read the program path, wait for the dashboard to reconnect
+before copying a command. With `--start-on-use PORT`, a posting or reporting tool starts the
 dashboard quietly if needed. Opening the agent or listing tools does nothing. Multiple agents
 reuse the same dashboard. It keeps running after the chat closes, until you stop it or shut down.
 The normal scheduler resumes previously approved work. No approval is granted by starting the app.
@@ -336,7 +359,7 @@ run `davandi --port 4747 start` using the same executable and environment. The c
 the dashboard is ready. Neither option adds a login item or starts a powered-off computer.
 
 Other local MCP clients can start
-the same program over stdio with `mcp --agent gemini`, `mcp --agent antigravity` or a custom profile name.
+the same program over stdio with `mcp --agent` and a profile name of your choice.
 The host application must support MCP tools. A model on its own cannot start a client.
 
 On a platform page, choose **Add account** for a second login. In **Settings → Posting**, turn on **Assign
@@ -393,7 +416,7 @@ one that you changed.
 | `get_daily_traffic` | Views and clones per day, for as long as they've been saved |
 | `get_activity` | Stars, forks, commits, issues and releases |
 | `get_youtube` | Your channel: the last 7 counted days, history, videos and where viewers came from |
-| `get_posting_rules` | The rules for approval, formats, length limits, your limits for agents and what is connected |
+| `get_posting_rules` | The rules for approval, formats, length limits, your limits for agents, what is connected and whether a new version is out |
 | `set_up_skill` | Records your answer without starting the dashboard or syncing posts. Keeps edited files in any encoding and stops on a read error. |
 | `check_account_health` | Local account status, pauses, limits, queued counts and next times for this profile |
 | `list_posts` | Search with `query` or filter by account, platform, status and time. Returns matching versions only. |

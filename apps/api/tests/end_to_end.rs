@@ -166,6 +166,10 @@ async fn fake_github(seen: Shared) -> String {
             move |req: Request, next: axum::middleware::Next| {
                 let watch = Arc::clone(&watch);
                 async move {
+                    if req.uri().path() == "/repos/ashishkaloge/davandi/releases/latest" {
+                        assert!(!req.headers().contains_key("authorization"));
+                        return StatusCode::NOT_FOUND.into_response();
+                    }
                     assert_eq!(req.headers()["authorization"], format!("Bearer {KEY}"));
                     {
                         let mut s = watch.lock().unwrap();

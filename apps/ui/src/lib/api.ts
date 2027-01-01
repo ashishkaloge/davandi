@@ -161,8 +161,25 @@ export interface GoogleClient {
 	client_secret: string;
 }
 export type NoteKind = 'stars' | 'issues' | 'weekly' | 'problems' | 'key_expiry' | 'posts';
+export interface Updates {
+	/** Whether Davandi looks for a new version once a day */
+	on: boolean;
+	checked_at: string | null;
+	available: {
+		version: string;
+		current: string;
+		/** What changed, on GitHub */
+		url: string;
+		/** A command only when Davandi can identify the source folder */
+		line: string | null;
+		then: string;
+		skipped: boolean;
+	} | null;
+}
+
 export interface Status {
 	version: string;
+	updates: Updates;
 	login: string | null;
 	has_key: boolean;
 	can_save_key: boolean;
@@ -381,6 +398,7 @@ export const api = {
 	pin: (name: string, pinned: boolean) =>
 		call(`/repos/${repoPath(name)}/pin`, send('PUT', { pinned })),
 	refresh: () => call('/refresh', send('POST')),
+	updates: (change: { on: boolean } | { skip: string }) => call<Updates>('/updates', send('PUT', change)),
 	startAtLogin: (on: boolean) => call('/autostart', send('PUT', { on })),
 	notify: (kind: NoteKind, on: boolean) => call('/notifications', send('PUT', { kind, on })),
 	testNotification: () => call('/notifications/test', send('POST')),
