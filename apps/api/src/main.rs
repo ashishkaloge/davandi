@@ -90,7 +90,12 @@ async fn main() -> Result<()> {
             start_on_use,
         }) => mcp::serve(db::default_path()?, agent, start_on_use).await,
         Some(Cmd::Autostart { state }) => autostart::set(matches!(state, OnOff::On), cli.port),
-        Some(Cmd::Skills { act }) => skills::install(matches!(act, SkillAct::Reset)),
+        Some(Cmd::Skills { act }) => {
+            for line in skills::install(matches!(act, SkillAct::Reset))? {
+                println!("{line}");
+            }
+            Ok(())
+        }
         None => serve(cli.port, !cli.no_open).await,
     }
 }

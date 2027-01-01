@@ -4,6 +4,7 @@
 	import { page } from '$app/state';
 	import { CreateIcon, PreviousIcon } from '@davandi/ui/icons';
 	import { Button, Modal, Notice, Select } from '@davandi/ui/primitives';
+	import ConnectAgents from '#lib/ConnectAgents.svelte';
 	import { Draft } from '#lib/draft.svelte.ts';
 	import Editor from '#lib/Editor.svelte';
 	import { PLATFORMS, type PlatformId } from '#lib/places.ts';
@@ -170,6 +171,7 @@
 			</div>
 		</div>
 		<PostSearch current={draft.id} {account} />
+		<ConnectAgents />
 	</div>
 	<Modal bind:open={discarding} title="Discard unsaved changes?">
 		<p class="text-ink-2">Only the last saved version will remain.</p>
