@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <!-- The same drum for browser tabs: larger in its tile, and only the parts that survive at 16px. -->
+  <rect width="32" height="32" rx="7.5" fill="#4aabf3"/>
+  <path d="M3 11C3 16 9 16 9 19S4 23 4 26.5C4 30 24 30 24 26.5C24 23 19 22 19 19S25 16 25 11Z" fill="#f9b92f"/>
+  <path d="M25 11H17V28.9C21 28.7 24 28 24 26.5C24 23 19 22 19 19S25 16 25 11Z" fill="#b96f0d"/>
+  <path d="M9 17.5H19V20.5H9Z" fill="#c23f33"/>
+  <ellipse cx="14" cy="10.5" rx="11" ry="4" fill="#fffaea"/>
+  <path d="M29 2.5L17.5 8.5" stroke="#7a4313" stroke-width="2.6" stroke-linecap="round"/>
+  <circle cx="17" cy="9" r="2.1" fill="#6d3d10"/>
+</svg>

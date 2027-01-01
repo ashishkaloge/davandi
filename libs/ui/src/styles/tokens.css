@@ -1,0 +1,163 @@
+/*
+ * The look of Davandi, in one place. Pages use these names and nothing else.
+ *
+ * The idea: the drum. One stage fills the workspace. The sidebar stays on the ground,
+ * and raised controls use the neutral sheet palette.
+ *
+ * Space goes in steps of 4px. Icons default to 16px. Line icons use a 1.5px stroke. The colors of each theme are
+ * in themes.css; this file says what they're for.
+ */
+
+:root {
+	color-scheme: light dark;
+
+	/* Shape and motion, the same everywhere */
+	--r-small: 6px;
+	--r: 9px;
+	--r-large: 18px;
+	--ease: cubic-bezier(0.2, 0, 0, 1);
+	--quick: 140ms;
+}
+:root[data-theme='light'] {
+	color-scheme: light;
+}
+:root[data-theme='dark'] {
+	color-scheme: dark;
+}
+
+/* The page. `.sheet` brings these back for a card that lies on the stage. */
+:root,
+.sheet,
+[data-color] {
+	--ground: light-dark(oklch(0.945 calc(0.006 * var(--c)) var(--h)), oklch(0.165 calc(0.012 * var(--c)) var(--h)));
+	--raised: light-dark(#ffffff, oklch(0.262 calc(0.016 * var(--c)) var(--h)));
+	/* A tone for hovering, a deeper one for fields and tracks, and the faintest for a panel */
+	--hover: light-dark(oklch(0.35 calc(0.05 * var(--c)) var(--h) / 0.055), oklch(0.93 calc(0.03 * var(--c)) var(--h) / 0.06));
+	--fill: light-dark(oklch(0.35 calc(0.05 * var(--c)) var(--h) / 0.085), oklch(0.93 calc(0.03 * var(--c)) var(--h) / 0.1));
+	--panel: light-dark(oklch(0.35 calc(0.05 * var(--c)) var(--h) / 0.035), oklch(0.93 calc(0.03 * var(--c)) var(--h) / 0.04));
+
+	--ink: light-dark(oklch(0.235 calc(0.018 * var(--c)) var(--h)), oklch(0.957 calc(0.007 * var(--c)) var(--h)));
+	--ink-2: light-dark(oklch(0.445 calc(0.02 * var(--c)) var(--h)), oklch(0.77 calc(0.017 * var(--c)) var(--h)));
+	--ink-3: light-dark(oklch(0.515 calc(0.018 * var(--c)) var(--h)), oklch(0.71 calc(0.018 * var(--c)) var(--h)));
+
+	--github: light-dark(black, white);
+	--linkedin: light-dark(#0a66c2, #5cb0ff);
+	--bluesky: light-dark(#0f73ff, #4da2ff);
+	--instagram: light-dark(#d62976, #ff6fa5);
+	--facebook: light-dark(#0866ff, #5c9dff);
+	--nav-current: var(--raised);
+	--accent: var(--t-accent);
+	/* Chart marks: what GitHub still has, and what only Davandi has */
+	--fresh: var(--t-fresh);
+	--saved: light-dark(oklch(0.655 calc(0.03 * var(--c)) var(--h)), oklch(0.54 calc(0.028 * var(--c)) var(--h)));
+	--gap: var(--panel);
+
+	--warn: light-dark(#7a5200, #f3c877);
+	--warn-fill: light-dark(#fdf1d6, #2b2412);
+	--bad: light-dark(#b3362b, #f09a8c);
+
+	--shade: light-dark(oklch(0.24 calc(0.05 * var(--c)) var(--h) / 0.34), rgba(0, 0, 0, 0.7));
+	--shade-near: light-dark(oklch(0.24 calc(0.05 * var(--c)) var(--h) / 0.12), rgba(0, 0, 0, 0.4));
+	--veil: oklch(0.19 calc(0.035 * var(--c)) var(--h) / 0.7);
+	--lift: 0 1px 2px var(--shade-near);
+	--float: 0 28px 64px -16px var(--shade), 0 2px 8px var(--shade-near);
+}
+
+/* The stage is deep in light and in dark. */
+.stage {
+	--hover: rgba(240, 246, 245, 0.08);
+	--fill: rgba(240, 246, 245, 0.13);
+	--ink: #f6f9f8;
+	--ink-2: var(--stage-ink-2);
+	--ink-3: color-mix(in srgb, var(--stage-ink-3), white 20%);
+	--panel: rgb(240 246 245 / 0.06);
+	--github: white;
+	--linkedin: #7cc0ff;
+	--bluesky: #7cc0ff;
+	--instagram: #ff8db8;
+	--facebook: #8db4ff;
+	--nav-current: var(--fill);
+	--accent: var(--beat);
+	--fresh: var(--beat);
+	--saved: var(--beat-saved);
+	--gap: rgba(240, 246, 245, 0.06);
+	--bad: #ffb4a6;
+	--warn: #f3c877;
+	--warn-fill: #2b2412;
+
+	background: linear-gradient(168deg, var(--stage-top), var(--stage-low));
+	color: var(--ink);
+}
+/* Sound travels out from the top-right corner, including behind the header. */
+.stage::before {
+	--spacing-wave: clamp(2.75rem, 6vw, 6rem);
+	content: '';
+	position: absolute;
+	inset: 0;
+	z-index: -1;
+	pointer-events: none;
+	background: repeating-radial-gradient(
+		circle at top right,
+		transparent 0 calc(var(--spacing-wave) - 2px),
+		rgb(255 255 255 / 0.09) calc(var(--spacing-wave) - 1px),
+		transparent var(--spacing-wave)
+	);
+	mask-image: radial-gradient(circle at top right, black, rgb(0 0 0 / 0.45));
+}
+.sheet {
+	color: var(--ink);
+}
+
+@theme inline {
+	--font-sans: var(--face), system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+	--text-sm: calc(0.875rem * var(--type));
+	--text-sm--line-height: 1.429;
+	--text-base: calc(0.96875rem * var(--type));
+	--text-base--line-height: 1.484;
+	--text-lg: calc(1.125rem * var(--type));
+	--text-lg--line-height: 1.333;
+	--text-xl: calc(1.375rem * var(--type));
+	--text-xl--line-height: 1.273;
+	/* The week in one sentence */
+	--text-news: calc(clamp(1.5rem, 1.1rem + 1.6vw, 2.125rem) * var(--type));
+	--text-news--line-height: 1.18;
+	/* Figures */
+	--text-figure: calc(2.125rem * var(--type));
+	--text-figure--line-height: 1;
+	--text-lead: calc(clamp(3.5rem, 2.6rem + 3.4vw, 5.25rem) * var(--type));
+	--text-lead--line-height: 0.86;
+
+	--radius-small: var(--r-small);
+	--radius-control: var(--r);
+	--radius-large: var(--r-large);
+	--shadow-lift: var(--lift);
+	--shadow-float: var(--float);
+	--ease-out: var(--ease);
+	--default-transition-duration: var(--quick);
+	--default-transition-timing-function: var(--ease);
+
+	--color-nav-current: var(--nav-current);
+	--color-ground: var(--ground);
+	--color-raised: var(--raised);
+	--color-hover: var(--hover);
+	--color-fill: var(--fill);
+	--color-ink: var(--ink);
+	--color-ink-2: var(--ink-2);
+	--color-ink-3: var(--ink-3);
+	--color-accent: var(--accent);
+	--color-beat: var(--beat);
+	--color-on-beat: var(--on-beat);
+	--color-panel: var(--panel);
+	--color-veil: var(--veil);
+	--color-warn: var(--warn);
+	--color-warn-fill: var(--warn-fill);
+	--color-bad: var(--bad);
+
+	/* What LayerChart's own parts use. */
+	--color-primary: var(--fresh);
+	--color-surface-100: var(--raised);
+	--color-surface-200: var(--fill);
+	--color-surface-300: var(--fill);
+	--color-surface-content: var(--ink);
+}

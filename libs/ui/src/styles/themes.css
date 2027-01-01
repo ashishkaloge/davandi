@@ -1,0 +1,80 @@
+/*
+ * What a theme and a typeface may change, and nothing else. `data-color` and `data-font` sit on
+ * the root, and also on the small previews in Settings, so a preview is always the real thing.
+ *
+ * A theme is one hue for its greys, one deep field for the stage, one bright beat on that field,
+ * and one accent for the page. The lightness of every grey is shared, so contrast is too.
+ */
+
+:root,
+[data-color='peacock'] {
+	--h: 185;
+	--c: 1;
+	--stage-top: light-dark(#135156, #10444a);
+	--stage-low: light-dark(#0a3034, #0a2629);
+	--stage-ink-2: #b7cfcd;
+	--stage-ink-3: #a3c0be;
+	--beat: #f3b63f;
+	--on-beat: #2a1c02;
+	--beat-saved: #6fa9a7;
+	--t-accent: light-dark(#0f6a6e, #5cc3c1);
+	--t-fresh: light-dark(#11777b, #4fb9b7);
+}
+[data-color='pomegranate'] {
+	--h: 12;
+	--c: 0.9;
+	--stage-top: light-dark(#74233a, #5f1c30);
+	--stage-low: light-dark(#43101f, #350d19);
+	--stage-ink-2: #ecd0d6;
+	--stage-ink-3: #dfbcc4;
+	--beat: #ffbe5c;
+	--on-beat: #2f1a02;
+	--beat-saved: #c08896;
+	--t-accent: light-dark(#a02d4b, #f393a8);
+	--t-fresh: light-dark(#b23a58, #e57f96);
+}
+[data-color='indigo'] {
+	--h: 275;
+	--c: 1.2;
+	--stage-top: light-dark(#30367f, #282d6b);
+	--stage-low: light-dark(#191c4c, #14173f);
+	--stage-ink-2: #cdd0f0;
+	--stage-ink-3: #b9bce6;
+	--beat: #ffab92;
+	--on-beat: #38130a;
+	--beat-saved: #8d92cf;
+	--t-accent: light-dark(#4349ab, #abb0f7);
+	--t-fresh: light-dark(#4d53bd, #949af0);
+}
+[data-color='graphite'] {
+	--h: 95;
+	--c: 0.45;
+	--stage-top: light-dark(#323230, #2a2a28);
+	--stage-low: light-dark(#1d1d1c, #1c1c1b);
+	--stage-ink-2: #cfcec8;
+	--stage-ink-3: #b9b8b1;
+	--beat: #82bcff;
+	--on-beat: #06182c;
+	--beat-saved: #8b8b84;
+	--t-accent: light-dark(#1c5fa6, #82bcff);
+	--t-fresh: light-dark(#2a6fb8, #5c9fe6);
+}
+
+/* `--type` evens out faces that run large or small at the same size. */
+:root,
+[data-font='anek'] {
+	--face: 'Anek Latin Variable';
+	--type: 1;
+}
+[data-font='inter'] {
+	--face: 'Inter Variable';
+	--type: 0.93;
+}
+[data-font='instrument'] {
+	--face: 'Instrument Sans Variable';
+	--type: 0.95;
+}
+[data-font='jetbrains'] {
+	--face: 'JetBrains Mono Variable';
+	--type: 0.86;
+}

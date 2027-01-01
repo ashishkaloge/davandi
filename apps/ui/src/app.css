@@ -1,0 +1,5 @@
+@import 'tailwindcss';
+@import '@davandi/ui/styles.css';
+
+/* Tailwind looks for class names here and in the shared parts. */
+@source '../../../libs/ui/src';

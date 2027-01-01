@@ -1,0 +1,28 @@
+[workspace]
+resolver = "3"
+members = ["apps/api", "libs/history", "libs/posting", "libs/sources"]
+
+[workspace.package]
+version = "0.8.0"
+edition = "2024"
+repository = "https://github.com/ashishkaloge/davandi"
+publish = false
+license = "AGPL-3.0-only"
+rust-version = "1.89"
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[workspace.dependencies]
+davandi-history = { path = "libs/history" }
+davandi-posting = { path = "libs/posting" }
+davandi-sources = { path = "libs/sources" }
+anyhow = "1"
+chrono = { version = "0.4", default-features = false, features = ["now", "serde"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+ureq = { version = "3", default-features = false, features = ["rustls", "json", "gzip"] }
+
+[profile.release]
+strip = true
+lto = "thin"

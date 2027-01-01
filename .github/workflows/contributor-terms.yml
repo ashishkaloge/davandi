@@ -1,0 +1,25 @@
+name: Contributor terms
+
+# A file of its own, because ticking the box is an edit, and an edit shouldn't start the long tests again.
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, edited, reopened, synchronize]
+
+permissions: {}
+
+jobs:
+  contributor-terms:
+    # The owner has nothing to accept, and Dependabot only raises version numbers.
+    if: github.event.pull_request.user.login != github.repository_owner && github.event.pull_request.user.login != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # Strangers write the description, so it's only read from the event file and never becomes part of a command.
+      - env:
+          LINE: "- [x] I accept the [contributor terms](https://github.com/ashishkaloge/davandi/blob/main/CONTRIBUTOR_TERMS.md), version 1, for everything in this pull request."
+        run: |
+          if ! jq -r '.pull_request.body // ""' "$GITHUB_EVENT_PATH" | sed 's/[[:space:]]*$//' | grep -ixF -e "$LINE"; then
+            echo "::error::Tick the contributor terms box in the description. If the box is missing, add this line as it is: $LINE"
+            exit 1
+          fi

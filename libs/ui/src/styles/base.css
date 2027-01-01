@@ -1,0 +1,113 @@
+/* Defaults for plain HTML elements. */
+
+@layer base {
+	body {
+		background: var(--ground);
+		color: var(--ink);
+		font-size: var(--text-base);
+		line-height: var(--text-base--line-height);
+		-webkit-font-smoothing: antialiased;
+	}
+	h1,
+	h2,
+	h3 {
+		text-wrap: balance;
+	}
+	button:not(:disabled),
+	select {
+		cursor: pointer;
+	}
+	/* The stage is dark in both themes, and so is the small icon in its date and time fields. */
+	.stage input:is([type='date'], [type='time'], [type='datetime-local']) {
+		color-scheme: dark;
+	}
+	.sheet input:is([type='date'], [type='time'], [type='datetime-local']) {
+		color-scheme: inherit;
+	}
+	:focus-visible {
+		outline: 2px solid var(--accent);
+		outline-offset: 2px;
+	}
+	:where(svg.lucide-icon, svg.brand-icon) {
+		width: 1rem;
+		height: 1rem;
+		flex-shrink: 0;
+	}
+	:where(svg.github-icon) {
+		color: var(--github);
+	}
+	:where(svg.youtube-icon) {
+		color: #ff0033;
+	}
+	:where(svg.linkedin-icon) {
+		color: var(--linkedin);
+	}
+	:where(svg.bluesky-icon) {
+		color: var(--bluesky);
+	}
+	:where(svg.instagram-icon) {
+		color: var(--instagram);
+	}
+	:where(svg.facebook-icon) {
+		color: var(--facebook);
+	}
+	:where(svg.threads-icon, svg.x-icon) {
+		color: var(--github);
+	}
+	:where(svg.brand-icon) {
+		overflow: visible;
+		stroke: currentColor;
+		stroke-width: 1.65;
+		stroke-linejoin: round;
+		fill: transparent;
+		transition: fill var(--quick) var(--ease), stroke-width var(--quick) var(--ease);
+	}
+	:where(a:is(:hover, :focus-visible, [aria-current='page']) .brand-icon, .brand-icon:is(:hover, .filled)) {
+		--play: white;
+		stroke-width: 0;
+		fill: currentColor;
+	}
+	/* These are drawn as lines already, so an outline around them would only make them heavy. */
+	:where(svg.threads-icon, svg.instagram-icon, svg.x-icon) {
+		stroke-width: 0;
+		fill: currentColor;
+	}
+	:where(svg.lucide-icon) {
+		stroke-width: 1.5;
+	}
+}
+
+/* Bars rise once, left to right, like a run of beats. */
+@keyframes beat {
+	from {
+		transform: scaleY(0);
+	}
+}
+.beat {
+	transform-box: fill-box;
+	transform-origin: bottom;
+}
+/* Rings that leave the drum while it works. */
+@keyframes ring {
+	0% {
+		opacity: 0;
+		transform: scale(0.55);
+	}
+	30% {
+		opacity: 1;
+	}
+	100% {
+		opacity: 0;
+		transform: scale(1.5);
+	}
+}
+@media (prefers-reduced-motion: no-preference) {
+	.beat {
+		animation: beat 420ms var(--ease) backwards;
+	}
+	.ring {
+		transform-box: fill-box;
+		transform-origin: center;
+		animation: ring 2.4s ease-out infinite;
+	}
+}

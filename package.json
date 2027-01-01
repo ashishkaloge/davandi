@@ -1,0 +1,15 @@
+{
+  "name": "davandi-workspace",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "workspaces": ["apps/ui", "libs/ui"],
+  "scripts": {
+    "dev": "npm run dev -w @davandi/app",
+    "build": "npm run build -w @davandi/app",
+    "release": "npm run build && cargo build --release --locked && cargo test --release --locked -p davandi --bin davandi -- web::tests::packaged_dashboard",
+    "verify": "npm run check && npm test && npm run build && cargo fmt --all --check && cargo clippy --workspace --all-targets --locked -- -D warnings && cargo test --workspace --locked",
+    "check": "npm run check -w @davandi/app",
+    "test": "npm test -w @davandi/app"
+  }
+}

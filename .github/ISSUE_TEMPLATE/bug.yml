@@ -1,0 +1,31 @@
+name: Something doesn't work
+description: Tell what you did, what happened and what you expected.
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: Write the steps, what you saw and what you expected instead. Use made-up posts and account names.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Davandi version
+      description: Run `davandi --version`, or `./target/release/davandi --version` in the folder where you built it. Add the commit if you built it from main.
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: Computer and system
+      placeholder: MacBook Air M3, macOS 27.2
+    validations:
+      required: true
+  - type: checkboxes
+    id: private
+    attributes:
+      label: Nothing private
+      options:
+        - label: I removed keys, tokens, drafts, account names and local paths, and I attached no database.
+          required: true

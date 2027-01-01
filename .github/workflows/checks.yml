@@ -1,0 +1,56 @@
+name: Davandi checks
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    # Free on a public repo. In a private copy they cost minutes, so there they only run by hand.
+    if: github.event_name == 'workflow_dispatch' || !github.event.repository.private
+    strategy:
+      fail-fast: false
+      matrix:
+        # People use it on a Mac, and only a Mac compiles the Keychain code.
+        os: [macos-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          package-manager-cache: false
+      # A newer Rust brings new warnings, and those belong in a change of their own.
+      - run: rustup toolchain install 1.101.0 --profile minimal --component clippy,rustfmt && rustup default 1.101.0
+      - run: npm ci
+      - run: npm run verify
+      - if: runner.os == 'macOS' && github.event_name != 'pull_request'
+        run: npm run release && ./target/release/davandi --version
+
+  new-packages:
+    # Each one needs a licence that allows free and paid versions, and no known security hole.
+    if: github.event_name == 'pull_request' && !github.event.repository.private
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+        with:
+          fail-on-severity: moderate
+          # The dashboard's packages are listed as development ones, and they end up inside the program.
+          fail-on-scopes: runtime, development, unknown
+          allow-licenses: >-
+            MIT, MIT-0, Apache-2.0, BSD-2-Clause, BSD-3-Clause, ISC, Zlib, 0BSD, BSL-1.0, BlueOak-1.0.0, Unlicense,
+            CC0-1.0, Unicode-3.0, CDLA-Permissive-2.0, OFL-1.1, MPL-2.0

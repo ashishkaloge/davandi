@@ -1,0 +1,23 @@
+{
+  "name": "@davandi/ui",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "version": "0.8.0",
+  "type": "module",
+  "exports": {
+    "./primitives": "./src/primitives/index.ts",
+    "./icons": "./src/icons/index.ts",
+    "./styles.css": "./src/styles/index.css"
+  },
+  "dependencies": {
+    "@fontsource-variable/anek-latin": "^6.0.0",
+    "@fontsource-variable/instrument-sans": "^6.0.0",
+    "@fontsource-variable/inter": "^6.0.0",
+    "@fontsource-variable/jetbrains-mono": "^6.0.0",
+    "@lucide/svelte": "^1.96.0"
+  },
+  "peerDependencies": {
+    "svelte": "^5.63.0",
+    "tailwindcss": "^4.3.5"
+  }
+}

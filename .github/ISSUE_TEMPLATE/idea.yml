@@ -1,0 +1,15 @@
+name: New platform or idea
+description: Talk about it here before you write code.
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: What do you want to do?
+      description: Describe what you can't do today, not only the feature.
+    validations:
+      required: true
+  - type: textarea
+    id: platform
+    attributes:
+      label: For a new platform
+      description: Link its official posting documentation. Say what the access costs, whether the platform has to approve each app, and which permissions it asks for.
