@@ -93,8 +93,8 @@
 		<li><a href={link(MCP.path)}>Claude, Codex and other agents</a> can read the same numbers, so you can ask “how did my repos do this week?”.</li>
 	</ul>
 	<p>
-		It needs a key that can only read, and it <a href="{link('/')}#start">has to be built once</a>, because there’s no ready download yet. It covers repos that you
-		own yourself, and not those of an organisation. <a href="{REPO}#the-key">Which permissions the key needs</a>
+		<a href="{link('/')}#start">Install Davandi</a> and give it a <a href="{REPO}#the-key">read-only GitHub key</a>.
+		It covers repos you own yourself. Repos owned by an organisation aren’t included.
 	</p>
 
 	<h2 id="careful">What to watch for</h2>

@@ -3,7 +3,7 @@
 	import { Button, Drum, Stage } from '@davandi/ui/primitives';
 	import analytics from '../../../../docs/analytics.webp';
 	import approve from '../../../../docs/approve.webp';
-	import { link, REPO } from '#lib/address.ts';
+	import { FORMULA, link, REPO } from '#lib/address.ts';
 	import { PLATFORMS } from '#lib/facts.ts';
 	import Head from '#lib/parts/Head.svelte';
 	import Questions from '#lib/parts/Questions.svelte';
@@ -44,8 +44,8 @@
 			a: 'Claude Code and Codex, and other agents that can start a local MCP server. Davandi has a ready connection line for Gemini CLI, GitHub Copilot CLI, Grok, Antigravity and OpenCode, and a button for Cursor. You can also use Davandi without any AI.'
 		},
 		{
-			q: 'Is there a download?',
-			a: 'Not yet. You build Davandi once with Rust and Node, and the result is one program. The source code on GitHub is its only home, so don’t trust a download from anywhere else.'
+			q: 'Do I need Rust or Node to install Davandi?',
+			a: 'No. Homebrew downloads the program for your Mac from Davandi’s GitHub releases. You only need Rust and Node if you build it yourself.'
 		},
 		{
 			q: 'Does it work on Windows or Linux?',
@@ -134,7 +134,7 @@
 		<h2 id="know">What you should know first</h2>
 		<ul class="max-w-184 text-ink-2">
 			<li><strong>Your Mac has to be awake</strong> with Davandi running when a post is due. Nothing of it runs on a server.</li>
-			<li><strong>There’s no ready download yet.</strong> You build it once with Rust and Node.</li>
+			<li><strong>You start Davandi in Terminal.</strong> The dashboard opens in your browser on your own Mac.</li>
 			<li><strong>You connect through your own developer apps.</strong> Bluesky needs only an app password. The others ask you to make a free app on their site first, and Davandi shows each step.</li>
 			<li><strong>X isn’t free.</strong> X charges your app for each post, and more for one with a link.</li>
 			<li><strong>It’s made for one person.</strong> It has no team sign-in and no phone app.</li>
@@ -189,19 +189,20 @@
 		<h2 id="start">Get Davandi</h2>
 		<div class="max-w-184 text-ink-2">
 			<p>
-				You need a Mac with an up-to-date <a href="https://rustup.rs">Rust</a>, <a href="https://nodejs.org">Node</a> 22, 24 or 26, and Apple’s
-				command line tools. The <a href={link(PRIVACY.path)}>privacy policy</a> says what Davandi keeps and sends.
+				On an Apple silicon or Intel Mac with <a href="https://brew.sh/">Homebrew</a>, run these two lines in Terminal.
+				The first installs Davandi. The second starts it.
 			</p>
 		</div>
-		<pre><code>git clone https://github.com/ashishkaloge/davandi.git davandi-source
-cd davandi-source
-npm ci
-npm run release
-./target/release/davandi</code></pre>
+		<pre><code>brew install {FORMULA}
+davandi</code></pre>
 		<div class="max-w-184 text-ink-2">
 			<p>
-				It opens in your browser at <code>localhost:4747</code>, on your own computer. From there, connect an agent and your first account. Bluesky is the quickest one to start
-				with. <a href={link(SCHEDULE.path)}>How to connect Bluesky, Threads and LinkedIn</a>, or <a href="{REPO}#start">the full guide on GitHub</a>.
+				The dashboard opens at <code>localhost:4747</code>. Leave Terminal open while Davandi runs.
+				<a href={link(SCHEDULE.path)}>How to connect Bluesky, Threads and LinkedIn</a> · <a href={link(PRIVACY.path)}>What Davandi keeps and sends</a>
+			</p>
+			<p>
+				To update, press Ctrl+C in Terminal, run <code>brew upgrade {FORMULA}</code> and start Davandi again with <code>davandi</code>.
+				You can also <a href="{REPO}#build-from-source">build it from source</a>.
 			</p>
 		</div>
 	</section>

@@ -220,4 +220,51 @@ mod tests {
             assert!(check_format(bad).is_err(), "{bad}");
         }
     }
+
+    // Run only via scripts/check-keychain.sh, on a disposable hosted Mac.
+    #[cfg(all(target_os = "macos", not(debug_assertions)))]
+    #[test]
+    #[ignore = "requires two independently signed release test builds"]
+    fn keychain_upgrade() -> anyhow::Result<()> {
+        use super::system;
+        use anyhow::ensure;
+        use security_framework::{base::Error, os::macos::keychain::SecKeychain};
+        use std::env::var;
+
+        ensure!(var("GITHUB_ACTIONS")? == "true" && var("RUNNER_ENVIRONMENT")? == "github-hosted");
+        let id = var("DAVANDI_PROBE_ID")?;
+        ensure!(id.len() == 32 && id.bytes().all(|b| b.is_ascii_hexdigit()));
+        let account = format!("release-test-{id}");
+        let sample = format!("fixture-{id}");
+        let step = var("DAVANDI_PROBE_STEP")?;
+        // Changing this compile-time flag changes the signed executable, as an update does.
+        let updated = option_env!("DAVANDI_PROBE_UPDATE").is_some();
+        ensure!(updated == (step == "upgrade"));
+        let _no_prompts = SecKeychain::disable_user_interaction()?;
+        if step == "save" {
+            ensure!(system::load(&account)?.is_none());
+            system::save(&account, &sample)?;
+        }
+        match system::load(&account) {
+            Ok(value) => ensure!(
+                value.as_ref() == Some(&sample),
+                "Missing or changed fixture"
+            ),
+            Err(error) => {
+                // errSecInteractionNotAllowed or errSecInteractionRequired.
+                let code = error.downcast_ref::<Error>().map(|e| e.code());
+                if updated && matches!(code, Some(-25308 | -25315)) {
+                    println!("Keychain interaction required");
+                    return Ok(());
+                }
+                return Err(error);
+            }
+        }
+        if step == "cleanup" {
+            system::remove(&account)?;
+            ensure!(system::load(&account)?.is_none());
+        }
+        println!("Keychain fixture verified");
+        Ok(())
+    }
 }

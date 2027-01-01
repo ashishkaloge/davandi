@@ -44,7 +44,7 @@
 
 	<h2 id="connect">Connect your agent</h2>
 	<p>
-		<a href="{link('/')}#start">Build Davandi once</a>, put the program on your PATH and open it one time. Then run the line for your agent in Terminal:
+		<a href="{link('/')}#start">Install Davandi</a> and start it once. Open another Terminal window and run the line for your agent.
 	</p>
 	<h3>Claude Code</h3>
 	{@render command('claude mcp add --scope user davandi -- "$(which davandi)" mcp --agent claude --start-on-use 4747')}

@@ -54,7 +54,7 @@ export const WITH_BUFFER = {
 			cells: ['For LinkedIn, Threads, Bluesky, X and YouTube, but not for Facebook and Instagram', '30 days of insights', 'Up to 2 years of insights']
 		},
 		{ name: 'Access to your accounts', cells: ['In your Mac’s Keychain', 'Kept by Buffer', 'Kept by Buffer'] },
-		{ name: 'Setup', cells: ['Build it once, and make a developer app for most platforms', 'Sign in to each network', 'Sign in to each network'] },
+		{ name: 'Setup', cells: ['Install with Homebrew and make a developer app for most platforms', 'Sign in to each network', 'Sign in to each network'] },
 		{ name: 'Where you use it', cells: ['In the browser on your Mac', 'Web, iPhone, Android, Mac and a browser extension', 'The same as on the free plan'] },
 		{ name: 'People', cells: ['One', 'One', 'One on Essentials, a whole team on Team'] },
 		{ name: 'Source code', cells: ['Open, under the AGPL-3.0', 'The scheduler’s isn’t public', 'The scheduler’s isn’t public'] }
@@ -67,7 +67,7 @@ export const WITH_POSTIZ = {
 	columns: ['Davandi', 'Postiz on your server', 'Postiz Cloud'],
 	rows: [
 		{ name: 'Price', cells: ['Free', 'Free, and you pay for the server', 'From $29 a month, or $278 a year, for 5 channels'] },
-		{ name: 'To try it', cells: ['Build it once', 'Set up the server first', '7 days free, and it asks for a card'] },
+		{ name: 'To try it', cells: ['Install with Homebrew', 'Set up the server first', '7 days free, and it asks for a card'] },
 		{
 			name: 'What has to run',
 			cells: [
@@ -105,7 +105,7 @@ export const OPEN_SOURCE = {
 	first: 'Name',
 	columns: ['Runs on', 'Networks', 'Posts by an AI agent'],
 	rows: [
-		{ name: 'Davandi', cells: ['Your Mac. You build it once.', 'LinkedIn, Threads, Bluesky, X, Facebook Pages, Instagram and YouTube', 'Need your yes, in the chat or in Davandi'] },
+		{ name: 'Davandi', cells: ['Your Mac, from Terminal with Homebrew', 'LinkedIn, Threads, Bluesky, X, Facebook Pages, Instagram and YouTube', 'Need your yes, in the chat or in Davandi'] },
 		{
 			name: 'pendpost',
 			cells: ['Your Mac, as a ready app', 'LinkedIn, X, Facebook, Instagram and YouTube, and Bluesky as a beta', 'Wait for your approval, until you change that']

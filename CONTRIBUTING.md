@@ -75,4 +75,14 @@ Only a release tells users that there is something new. The maintainer raises th
 `package.json` files of `apps/ui` and `libs/ui`, updates both lockfiles and merges that first. The release then gets the tag
 `v` and three numbers, such as `v0.9.0`. Davandi reads only that number and ignores drafts, pre-releases and any other tag.
 
+The **Davandi for Mac** workflow builds and tests native Apple silicon and Intel archives. It cannot publish them.
+After the checks on main pass, use the two archives from that exact commit. Each includes the licence and
+`NOTICES.txt`, generated from both lockfiles, the fonts and the icon notices. Check the Keychain test summary
+for each Mac. An ad hoc build may need permission to read an item saved by an earlier build.
+
+Publish both archives and their SHA-256 checksums together on the tagged GitHub Release. Update the
+[Homebrew formula](https://github.com/ashishkaloge/homebrew-tap) with those URLs and checksums by pull request.
+Then run **Davandi for Mac** with `install` on the same main commit to check the public command, native binary,
+dashboard and status API on fresh Macs.
+
 Follow [the security reporting guide](SECURITY.md) for private issues.

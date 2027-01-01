@@ -14,7 +14,7 @@
 		rows: [
 			{ name: 'Covers all three', cells: ['Yes, they are its 3 free channels', 'Yes'] },
 			{ name: 'Waiting posts', cells: ['10 per channel at a time', 'No limit from us'] },
-			{ name: 'To start', cells: ['Sign in to each account', 'Build it once, and make an app for Threads and one for LinkedIn'] },
+			{ name: 'To start', cells: ['Sign in to each account', 'Install Davandi and make an app for Threads and one for LinkedIn'] },
 			{ name: 'When a post is due', cells: ['Your computer can be off', 'Your Mac has to be awake'] },
 			{ name: 'A fourth account', cells: ['Needs a paid plan', 'Free too'] },
 			{ name: 'AI agents', cells: ['Hosted MCP server', 'MCP server on your Mac, and posts wait for your yes'] }
@@ -74,7 +74,7 @@
 
 	<h2 id="connect">Connect the three accounts to Davandi</h2>
 	<p>
-		<a href="{link('/')}#start">Build Davandi</a> and open it. Each platform has a page there with the same steps and a place to paste. Never put a password or
+		<a href="{link('/')}#start">Install Davandi</a> and open it. Each platform has a page there with the same steps and a place to paste. Never put a password or
 		token in a chat with an AI agent.
 	</p>
 
