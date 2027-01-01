@@ -4,12 +4,13 @@
 
 **Let AI take care of social media.**
 
-Davandi is a free, open source app for your Mac. Claude, Codex or another AI agent writes your posts, you say yes,
-and Davandi sends them at the time you chose. It also keeps your GitHub and YouTube numbers in one place, for you
-and your agents.
+Davandi is a free, open source social media scheduler that runs on your own Mac. Claude, Codex or another AI agent
+writes your posts, you say yes, and Davandi sends them at the time you chose to LinkedIn, Threads, Bluesky, X, Facebook
+Pages, Instagram and YouTube. There's no subscription, no account with us and no server to run. It also keeps your
+GitHub and YouTube numbers in one place, for you and your agents.
 
-It's new and still changing. There's no ready download yet, so [build it once yourself](#start). This repository is
-Davandi's only home, so don't trust a download from anywhere else.
+It's new and still changing. There's no ready download yet, so [build it once yourself](#start). This repository and
+[its website](https://ashishkaloge.github.io/davandi/) are Davandi's only home, so don't trust a download from anywhere else.
 
 ![Davandi's Approve page. Claude wrote five posts for LinkedIn, Threads, Bluesky and Facebook, each with its account and time, and they wait for a yes.](docs/approve.webp)
 
@@ -26,13 +27,29 @@ that drum: small, brass and narrow at the waist, played with one thin stick.*
 - **What it posts:** text on LinkedIn, Threads, X, Bluesky and a Facebook Page, with up to three comments of your own
   after it. LinkedIn, Bluesky and Facebook take up to four pictures from your computer, each with a description for
   people who can't see it. Threads and Instagram get a picture from a public address. Reels for Instagram and
-  Facebook, and videos and Shorts for YouTube, go up from your computer. GitHub supports drafts and previews only.
-- **There is no server.** You connect your own accounts, and your posts go from your computer straight to
+  Facebook, and videos and Shorts for YouTube, go up from your computer. On X it posts text only, and on LinkedIn,
+  Threads and Bluesky no video yet. GitHub supports drafts and previews only.
+- **There is no server of ours.** You connect your own accounts, and your posts go from your computer straight to
   each platform.
 - **Reading and posting are separate.** The part that reads GitHub and YouTube has no code that can
-  change anything there, and its key can't either. Uploading to YouTube has a sign-in of its own.
+  change anything there, and a key with only the permissions below can't either. Uploading to YouTube has a sign-in of its own.
 - **It stays with you.** Your history stays on your computer. Your key and your sign-ins are kept there too, and each
-  one goes only to the platform it belongs to.
+  one goes only to the platform it belongs to. The [privacy policy](https://ashishkaloge.github.io/davandi/privacy/) lists
+  what Davandi keeps and sends, and how to delete it.
+
+## How it compares
+
+| | Davandi | Buffer, free plan | Postiz on your server |
+| --- | --- | --- | --- |
+| Price | Free | Free for 3 channels | Free, and you pay for the server |
+| Runs on | Your Mac | Buffer's servers | Docker with PostgreSQL, Redis and Temporal |
+| When a post is due | Your Mac has to be awake | Your computer can be off | Your server has to be on |
+| Networks | 7 | Those 7, and others such as Pinterest and TikTok | 34 by its own count |
+| AI agents | Local MCP server, and their posts wait for your yes | Hosted MCP server | MCP server on your server |
+
+The facts are from each maker's own pages, read on 1 January 2027. The website says in full when the other one is the
+better choice: [Davandi and Buffer](https://ashishkaloge.github.io/davandi/buffer-alternative/) and
+[Davandi and Postiz](https://ashishkaloge.github.io/davandi/postiz-alternative/).
 
 ## Start
 
@@ -41,8 +58,8 @@ install. For building you need an up-to-date [Rust](https://rustup.rs), an up-to
 or 26, and Apple's command line tools (`xcode-select --install`).
 
 ```sh
-git clone https://github.com/ashishkaloge/davandi.git
-cd davandi
+git clone https://github.com/ashishkaloge/davandi.git davandi-source
+cd davandi-source
 npm ci
 npm run release
 ./target/release/davandi
@@ -148,9 +165,9 @@ limits approval to that account across all dates. Delivery issues remain visible
   to be verified again. Review any previously scheduled posts before they go out.
 - If a post went out and something that belongs to it didn't, such as a comment or a thumbnail, Davandi says what
   is missing and links to the post. If the result is unknown, check the platform before trying again. Davandi
-  never retries automatically.
-- Nothing by Claude or Codex goes out without your yes. Schedule has a page to read all waiting posts in full
-  and approve them with one press.
+  never repeats a request that may have published by itself.
+- A post by an agent waits for your yes, in the chat or in Davandi. [How far you can rely on a yes in the chat](#connect-agents)
+  is explained below. Schedule has a page to read all waiting posts in full and approve them with one press.
 - Pictures and videos are copied into a `media` folder beside the history file. One that no post uses is
   deleted when Davandi starts, once it's a day old.
 - Bluesky publishes a picture's file as it gets it. So Davandi first takes out what a camera writes into it,
@@ -188,7 +205,7 @@ terms when you make an app there. The logins are kept in the Keychain, so for no
 
 | Platform | What you do | How long it lasts |
 | --- | --- | --- |
-| Bluesky | Make an app password and paste it with your handle | Until you take it back |
+| Bluesky | Make an app password and paste it with your handle. Accounts on a server other than Bluesky's own don't work yet. | Until you take it back |
 | Facebook Page | Make a Meta app and publish it, make a token, extend it and paste it | Until you change your password. Facebook can also end it after 90 days without a post. |
 | Instagram | Assign your app and Instagram account to a system user in your business portfolio. Paste its token with the account's name | 60 days, or until revoked if you chose Never |
 | LinkedIn | Choose a personal profile or a company Page. Follow the connection card to request access and generate a token | 60 days. Then you make a new token, which is one step. |
@@ -203,11 +220,17 @@ terms when you make an app there. The logins are kept in the Keychain, so for no
 - **Threads** accepts one topic and a public HTTPS image link. Use a stable URL without credentials or
   query parameters. [Threads fetches the image](https://developers.facebook.com/documentation/threads/posts)
   when it publishes. Approval covers the URL, so use an image whose contents will stay the same.
+  From 22 March 2027 [Meta lets apps work only with public profiles](https://developers.facebook.com/documentation/threads/changelog)
+  of people aged 18 or over.
+- **Read LinkedIn's rules before you connect.** [Its API terms](https://www.linkedin.com/legal/l/api-terms-of-use)
+  say that you may not use the API to "automate posting on the LinkedIn Services". They don't say whether a post that
+  you read and approved counts. LinkedIn can also [schedule a post itself](https://www.linkedin.com/help/linkedin/answer/a1347212).
 - A LinkedIn company Page has its own account, separate from your profile. Davandi checks administrator
   access to that Page. [LinkedIn reviews access](https://learn.microsoft.com/en-us/linkedin/marketing/community-management/community-management-overview)
   to Page publishing, comment management and analytics. An existing token may need additional permissions.
 - **LinkedIn's documents contradict each other on comments.** If yours aren't allowed, the post still goes
-  out, and Davandi says that the comment didn't.
+  out, and Davandi says that the comment didn't. The same can happen on X, which
+  [limits the replies an app can make](https://docs.x.com/changelog) and doesn't say if your own post counts.
 
 ### Connect a LinkedIn profile and Pages
 
@@ -255,7 +278,8 @@ For another account in the same portfolio, follow steps 1, 4, 5 and 6 with the s
 - The sign-in can upload videos and see which channel it is. It can't change or delete one. So Davandi doesn't comment on YouTube, because Google's permission for comments could also delete your videos. Put links in the description.
 - Make the first upload unlisted, and look at it on YouTube.
 - YouTube takes videos over 15 minutes, and a thumbnail of your own, only from a [channel with a verified phone number](https://support.google.com/youtube/answer/171664). If it refuses the thumbnail, the video is still up, and Davandi says so.
-- A video can have up to 1 GB. While it uploads, your other posts go out on time.
+- A video can have up to 1 GB. Its upload starts at the time you chose, so a long one is public some minutes later. Your
+  other posts go out on time meanwhile.
 
 When changing schedulers, check the old queue, preserve any history you need and count this week's earlier activity, including follow-up comments, under **Outside Davandi** where missing. Check for duplicates before scheduling anything.
 
@@ -265,7 +289,7 @@ Filter by platform or account on either page. GitHub and YouTube use your existi
 connections. For Threads, LinkedIn, Bluesky and X, choose a post that Davandi published and saved
 with a provider receipt. Posts sent through Buffer or another service are not imported.
 
-[See an example of Analytics](docs/analytics.png) and [Inbox on a narrow screen](docs/inbox.png). Every picture here uses made-up accounts.
+[See an example of Analytics](docs/analytics.webp) and [Inbox on a narrow screen](docs/inbox.webp). Every picture here uses made-up accounts.
 
 **Analytics** opens saved data. Each social account shows the latest known counts for checked
 posts in the dashboard list. Missing counts stay unknown. Choose a post to check its numbers.
@@ -292,7 +316,7 @@ the comment again and records one attempt. A missing receipt blocks an automatic
 **X uses your own developer credits.** Each new lookup requires confirmation in the dashboard.
 Check [current X prices](https://docs.x.com/x-api/getting-started/pricing) before continuing.
 There are no automatic X checks. MCP can request fresh post metrics and comments on Threads,
-LinkedIn and Bluesky only. No extra timer, permission or login item is needed.
+LinkedIn and Bluesky only, for accounts that you assigned to that agent. No extra timer, permission or login item is needed.
 
 ### Keep it running
 
@@ -309,7 +333,7 @@ may use the saved key.
 
 ### Update Davandi
 
-Once a day Davandi asks GitHub for the number of its newest release. If that is newer than yours, the dashboard says so, and
+Once a day Davandi asks GitHub for the number of its newest release, and again after an hour if GitHub couldn't be reached. If that is newer than yours, the dashboard says so, and
 any connected agent mentions it once in a chat and asks if you want to update. Nothing updates by itself, and an agent needs
 your yes first. **Settings → General** shows an update command when Davandi recognises its source folder. Review it first.
 It builds the latest `main`, which can include changes made after the release. If you copied the program elsewhere, find
@@ -387,7 +411,8 @@ A yes in the chat is what the agent reports, and Davandi can't check it. If you'
 **Approve every post in Davandi** under Settings, Posting. A program that runs as you can always reach
 Davandi's own files, so this keeps an honest agent from posting too early. It isn't a wall against a hostile one.
 
-The default agent limit is five posts per day. A profile can also have a weekly limit shared across
+The default agent limit is five posts per day. Each platform counts, so one text for three platforms is three posts. Your
+own posts don't count. A profile can also have a weekly limit shared across
 its assigned accounts, Monday to Sunday in the Mac's local time. Scheduled posts, follow-up comments,
 attempts including uncertain sends, replies and likes count. The limit applies to those accounts even
 when another profile or the dashboard uses them. For work done elsewhere, open **Settings → Posting**, choose the profile and a date
@@ -409,7 +434,7 @@ davandi skills install
 ```
 
 It puts one `SKILL.md` in `~/.claude/skills/davandi` and `~/.agents/skills/davandi`. Installing again never replaces
-one that you changed.
+one that you changed. `davandi skills reset` brings the original back and keeps yours beside it as `SKILL.mine.md`.
 
 | Tool | What it returns |
 | --- | --- |
@@ -441,7 +466,8 @@ one that you changed.
 - A week of views or clones is seven **full days on GitHub's clock (UTC)**, ending yesterday. Today
   is shown separately, so a morning never looks like a drop.
 - **No data** means nobody recorded it. It never means zero.
-- Commits go back one year on the first run. Stars, forks, issues and releases go back to the start.
+- Commits go back one year on the first run. Stars, forks, issues and releases go back to the start. Above 5,000 stars, only
+  the first 5,000 have a day.
 - A star that someone takes back stops counting.
 - YouTube finishes counting a day two or three days later, on Pacific time, so its week ends earlier
   than GitHub's. It rounds large subscriber counts.
@@ -460,6 +486,7 @@ One repo holds everything: programs in `apps/`, and the parts they share in `lib
 | --- | --- |
 | `apps/api` | The program: the dashboard's server, the connection for Claude and Codex, the key and the hourly update |
 | `apps/ui` | The dashboard, built with SvelteKit into plain files that end up inside the program |
+| `apps/site` | The [website](https://ashishkaloge.github.io/davandi/), built into plain files that GitHub Pages serves. It isn't part of the program. |
 | `libs/history` | The history file, with all the SQL, and the numbers worked out from it |
 | `libs/sources` | One module per place that numbers come from. GitHub and YouTube so far. |
 | `libs/posting` | One module per platform that posts go to, the queue, and the limits for agents |

@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- The davandi in brass, under a clear sky. icon-small.svg is the plain one for browser tabs. -->
+  <defs>
+    <linearGradient id="tile" x2=".12" y2="1"><stop stop-color="#a9e0ff"/><stop offset=".5" stop-color="#5bb8f7"/><stop offset="1" stop-color="#2b86dc"/></linearGradient>
+    <radialGradient id="pool" cx=".48" cy=".3" r=".62"><stop stop-color="#fff" stop-opacity=".75"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+    <linearGradient id="edge" x2="0" y2="1"><stop stop-color="#fff" stop-opacity=".8"/><stop offset=".3" stop-color="#fff" stop-opacity=".2"/><stop offset="1" stop-color="#fff" stop-opacity=".04"/></linearGradient>
+    <linearGradient id="brass"><stop stop-color="#7c4705"/><stop offset=".12" stop-color="#d28d1f"/><stop offset=".32" stop-color="#fff0be"/><stop offset=".44" stop-color="#fbc654"/><stop offset=".68" stop-color="#cf861a"/><stop offset=".9" stop-color="#6b3b03"/><stop offset="1" stop-color="#a9691a"/></linearGradient>
+    <linearGradient id="hoop"><stop stop-color="#5d3403"/><stop offset=".16" stop-color="#e0a035"/><stop offset=".33" stop-color="#fff6d6"/><stop offset=".5" stop-color="#eeb041"/><stop offset=".78" stop-color="#8c5209"/><stop offset="1" stop-color="#c98a2e"/></linearGradient>
+    <linearGradient id="dusk" x2="0" y2="1"><stop stop-color="#3a1d00" stop-opacity=".5"/><stop offset=".2" stop-color="#3a1d00" stop-opacity="0"/><stop offset=".75" stop-color="#3a1d00" stop-opacity="0"/><stop offset="1" stop-color="#3a1d00" stop-opacity=".45"/></linearGradient>
+    <radialGradient id="skin" cx=".34" cy=".26" r=".9"><stop stop-color="#fffef8"/><stop offset=".55" stop-color="#f6e9c9"/><stop offset="1" stop-color="#c9a873"/></radialGradient>
+    <linearGradient id="cord"><stop stop-color="#7d1f18"/><stop offset=".33" stop-color="#e8685a"/><stop offset="1" stop-color="#6b1712"/></linearGradient>
+    <linearGradient id="wood" x1="1" y1="0" x2="0" y2="1"><stop stop-color="#f3c78d"/><stop offset="1" stop-color="#a5642a"/></linearGradient>
+    <clipPath id="clip"><rect width="512" height="512" rx="116"/></clipPath>
+  </defs>
+  <rect width="512" height="512" rx="116" fill="url(#tile)"/>
+  <g fill="none" stroke="#fff" stroke-width="5" clip-path="url(#clip)"><circle cx="246" cy="170" r="196" opacity=".5"/><circle cx="246" cy="170" r="262" opacity=".34"/><circle cx="246" cy="170" r="336" opacity=".2"/></g>
+  <rect width="512" height="512" rx="116" fill="url(#pool)"/>
+  <rect x="3" y="3" width="506" height="506" rx="113" fill="none" stroke="url(#edge)" stroke-width="4"/>
+  <ellipse cx="250" cy="432" rx="168" ry="26" fill="#0b3f7d" opacity=".32"/>
+  <ellipse cx="240" cy="430" rx="128" ry="17" fill="#0a2f60" opacity=".4"/>
+  <path d="M108 176C108 246 188 252 188 303S114 366 114 418A124 30 0 0 0 362 418C362 366 288 354 288 303S368 246 368 176Z" fill="url(#brass)"/>
+  <g fill="none" stroke-linecap="round"><path d="M142 226C160 270 206 274 210 304S150 366 152 432M236 240V446M334 226C316 270 270 274 266 304S326 366 324 432" stroke="#4d2a02" stroke-width="11" opacity=".5"/><path d="M138 222C156 266 202 270 206 300S146 362 148 428M233 236V442M331 222C313 266 267 270 263 300S323 362 321 428" stroke="#fff5dc" stroke-width="7"/></g>
+  <path d="M108 176C108 246 188 252 188 303S114 366 114 418A124 30 0 0 0 362 418C362 366 288 354 288 303S368 246 368 176Z" fill="url(#dusk)"/>
+  <path d="M186 284Q238 306 290 284V318Q238 340 186 318Z" fill="url(#cord)"/>
+  <path d="M187 295Q238 317 289 295M187 307Q238 329 289 307" fill="none" stroke="#ffb3a6" stroke-width="3" opacity=".55"/>
+  <path d="M114 398A124 30 0 0 0 362 398V422A124 30 0 0 1 114 422Z" fill="url(#hoop)"/>
+  <path d="M100 166A138 44 0 0 0 376 166V194A138 44 0 0 1 100 194Z" fill="url(#hoop)"/>
+  <ellipse cx="238" cy="166" rx="138" ry="44" fill="#6b3c05"/>
+  <ellipse cx="238" cy="163" rx="129" ry="38" fill="url(#skin)"/>
+  <path d="M112 156A129 38 0 0 1 300 130" fill="none" stroke="#fff" stroke-width="4" opacity=".85" stroke-linecap="round"/>
+  <g fill="none" stroke="#a07c40" stroke-width="2.5"><ellipse cx="264" cy="167" rx="40" ry="11" opacity=".6"/><ellipse cx="264" cy="167" rx="70" ry="20" opacity=".35"/></g>
+  <path d="M276 172L350 152" stroke="#3b2204" stroke-width="13" stroke-linecap="round" opacity=".2"/>
+  <path d="M268 152L440 74" stroke="#6b3a10" stroke-width="19" stroke-linecap="round"/>
+  <path d="M267 149L438 71" stroke="url(#wood)" stroke-width="12" stroke-linecap="round"/>
+  <circle cx="266" cy="153" r="17" fill="#5b300b"/><circle cx="261" cy="147" r="6.5" fill="#e5ac6d"/>
+</svg>

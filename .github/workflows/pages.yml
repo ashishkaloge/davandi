@@ -1,0 +1,75 @@
+name: Davandi website
+
+on:
+  push:
+    branches: [main]
+    paths: [apps/site/**, libs/ui/**, docs/*.webp, package-lock.json, .github/workflows/pages.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    # GitHub hosts the pages for free while the repo is public.
+    if: ${{ !github.event.repository.private }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      changed: ${{ steps.changed.outputs.pages }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          package-manager-cache: false
+      - run: npm ci
+      - run: npm test -w @davandi/site
+      - run: npm run build -w @davandi/site
+      # The pages whose line in the sitemap is new. On the first run there is no sitemap online yet, so that's all of them.
+      - id: changed
+        run: |
+          curl -sS --fail --retry 3 https://ashishkaloge.github.io/davandi/sitemap.xml -o online.xml || : > online.xml
+          pages=$(grep -vxFf online.xml apps/site/build/sitemap.xml | grep -o '<loc>[^<]*' | sed 's/<loc>//' | jq -Rnc '[inputs]')
+          echo "pages=$pages" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: apps/site/build
+
+  deploy:
+    needs: build
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - id: pages
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+
+  # Tells Bing and the other search engines of indexnow.org which pages changed. They don't want the others again.
+  # Google doesn't take part. The key isn't a secret, it only shows that whoever sends this can also publish here.
+  search-engines:
+    needs: [build, deploy]
+    if: ${{ needs.build.outputs.changed != '[]' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    continue-on-error: true
+    steps:
+      - env:
+          SITE: https://ashishkaloge.github.io/davandi
+          KEY: cd30da15a353b5f04203fb1a5ca72f08
+          PAGES: ${{ needs.build.outputs.changed }}
+        run: |
+          jq -n --arg key "$KEY" --arg site "$SITE" --argjson pages "$PAGES" \
+            '{host: ($site | split("/")[2]), key: $key, keyLocation: "\($site)/\($key).txt", urlList: $pages}' \
+            | curl -sS --fail -H 'Content-Type: application/json; charset=utf-8' -d @- https://api.indexnow.org/indexnow
