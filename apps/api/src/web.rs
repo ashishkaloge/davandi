@@ -36,6 +36,7 @@ pub fn app(syncer: Arc<Syncer>, port: u16) -> Router {
         .route("/status", get(status))
         .merge(crate::planning::routes())
         .merge(crate::library::routes())
+        .merge(crate::update::routes())
         .route("/overview", get(overview))
         .route("/repos", get(repos))
         .route("/repos/{owner}/{name}", get(repo))
@@ -215,6 +216,7 @@ async fn status(State(app): App) -> Answer {
     let status = with_db(&app, move |db| {
         Ok(json!({
             "version": env!("CARGO_PKG_VERSION"),
+            "updates": crate::update::status(db)?,
             "login": db.meta("github_login")?,
             "has_key": db.meta("has_key")?.is_some(),
             "can_save_key": key::can_save(),

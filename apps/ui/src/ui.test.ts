@@ -38,7 +38,7 @@ import { posts } from './lib/posts.svelte.ts';
 import { app } from './lib/state.svelte.ts';
 
 const status: Status = {
-	version: '0', login: 'me', has_key: true, can_save_key: true, key_expires: null, last_sync: '2026-12-26T09:00:00Z',
+	version: '0', updates: { on: true, checked_at: null, available: null }, login: 'me', has_key: true, can_save_key: true, key_expires: null, last_sync: '2026-12-26T09:00:00Z',
 	last_error: null, traffic_since: null, next_sync: null, syncing: false, youtube: { connected: false, channel: null, last_sync: null, last_error: null, sign_in_problem: null, signed_out: false, deleted_after: null }, starts_at_login: false, program: '/Users/me/my apps/davandi', can_notify: true,
 	notifications: { stars: false, issues: false, weekly: false, problems: true, key_expiry: true, posts: true }, problems: [], data_file: '/x'
 };
@@ -533,11 +533,11 @@ test('there is one layout file, and old settings addresses lead to the new place
 	]);
 });
 
-test('Overview offers two compact links and keeps setup inputs on their own pages', async () => {
+test('Overview links to every agent and keeps setup inputs on their own pages', async () => {
 	app.status = off;
 	await show(Home);
 	expect(document.querySelector('form, input, ol')).toBeNull();
-	for (const label of ['Claude', 'Codex']) {
+	for (const label of ['Claude', 'Codex', 'Gemini', 'Cursor', 'Copilot', 'Grok', 'Antigravity', 'OpenCode']) {
 		const link = document.querySelector('a[href="/mcp?agent=' + label.toLowerCase() + '"]')!;
 		expect(link.querySelector('h2')?.textContent?.trim()).toBe('Connect ' + label);
 		expect(link.getAttribute('aria-label')).toBe('Connect ' + label);
@@ -552,6 +552,62 @@ test('MCP settings use the preview database and the selected profile', async () 
 	expect(setup).toContain("'HOME=/tmp/Test Preview'");
 	expect(setup).toContain('mcp --agent codex --start-on-use 4748');
 	expect(document.querySelector('a[href="/posting?agent=codex"]')).toBeTruthy();
+});
+
+test('each agent gets a line in the form that its own command takes', async () => {
+	app.status = { ...status, data_dir: '/tmp/Test Preview' };
+	const env = "/usr/bin/env 'DAVANDI_DATA_DIR=/tmp/Test Preview' '/Users/me/my apps/davandi'";
+	const line = async (id: string) => {
+		shown.splice(0).forEach((page) => unmount(page));
+		page.url = new URL(`http://localhost:4748/mcp?agent=${id}`);
+		await show(Mcp);
+		return document.querySelector('code')!.textContent;
+	};
+	const rest = (id: string) => `mcp --agent ${id} --start-on-use 4748`;
+	// Gemini takes the program first. Its own code drops a program that comes after the two dashes.
+	expect(await line('gemini')).toBe(`gemini mcp add -s user davandi ${env} -- ${rest('gemini')}`);
+	expect(await line('copilot')).toBe(`copilot mcp add davandi -- ${env} ${rest('copilot')}`);
+	expect(await line('grok')).toBe(`grok mcp add davandi -- ${env} ${rest('grok')}`);
+	expect(await line('antigravity')).toBe(`agy mcp add davandi -- ${env} ${rest('antigravity')}`);
+	expect(await line('opencode')).toBe(`opencode mcp add davandi --global -- ${env} ${rest('opencode')}`);
+
+	// Cursor has a link instead, which carries the same settings as the file.
+	const file = JSON.parse((await line('cursor'))!);
+	const link = new URL(document.querySelector<HTMLAnchorElement>('a[href^="cursor:"]')!.href);
+	expect(link.searchParams.get('name')).toBe('davandi');
+	expect(JSON.parse(atob(link.searchParams.get('config')!))).toEqual(file.mcpServers.davandi);
+	expect(file.mcpServers.davandi.args).toEqual(['mcp', '--agent', 'cursor', '--start-on-use', '4748']);
+});
+
+test('a new version is news on every page until the user skips it', async () => {
+	const available = { version: '9.1.0', current: '0.8.0', url: 'https://github.com/ashishkaloge/davandi/releases/latest', line: "cd '/Users/me/davandi' && git pull", then: 'Then restart Davandi.', skipped: false };
+	const sent: unknown[] = [];
+	vi.stubGlobal('fetch', async (path: string, init?: RequestInit) => {
+		if (init?.method === 'PUT') {
+			sent.push([path, JSON.parse(String(init.body))]);
+			available.skipped = true;
+		}
+		return new Response(JSON.stringify(path === '/api/status' ? { ...status, updates: { on: true, checked_at: null, available } } : {}));
+	});
+	app.status = { ...status, updates: { on: true, checked_at: null, available } };
+	page.url = new URL('http://localhost/schedule');
+	inLayout();
+	flushSync();
+	const text = () => document.body.textContent!.replace(/\s+/g, ' ');
+	expect(text()).toContain('Davandi 9.1.0 is out');
+	expect(document.querySelector('a[href="/general"]')).toBeTruthy();
+	[...document.querySelectorAll('button')].find((b) => b.textContent!.includes('skip this version'))!.click();
+	await vi.waitFor(() => (flushSync(), expect(text()).not.toContain('Davandi 9.1.0 is out')));
+	expect(sent).toEqual([['/api/updates', { skip: '9.1.0' }]]);
+
+	// Settings keeps it, with the line and what comes after.
+	const general = await show(General);
+	expect(general).toContain("cd '/Users/me/davandi' && git pull");
+	expect(general).toContain('Then restart Davandi.');
+	expect(general).not.toContain('Skip this version');
+	named('Look for new versions').click();
+	await vi.waitFor(() => expect(sent).toHaveLength(2));
+	expect(sent[1]).toEqual(['/api/updates', { on: false }]);
 });
 
 test('Create ends with a line for each agent, for this port and this data', async () => {

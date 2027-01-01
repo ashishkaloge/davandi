@@ -1,6 +1,6 @@
 //! Keeps the history up to date while Davandi is running.
 
-use crate::{key, notify};
+use crate::{key, notify, update};
 use anyhow::Result;
 use chrono::{DateTime, SecondsFormat, Utc};
 use davandi_history::{
@@ -66,7 +66,22 @@ impl Syncer {
 
     pub async fn run(self: Arc<Self>) {
         // A slow network request must not delay clock-based cleanup.
-        tokio::join!(self.run_syncs(), self.check_clock());
+        tokio::join!(
+            self.run_syncs(),
+            self.check_clock(),
+            self.look_for_updates()
+        );
+    }
+
+    async fn look_for_updates(&self) {
+        loop {
+            let db = Arc::clone(&self.db);
+            let looked = tokio::task::spawn_blocking(move || update::check(&db, Utc::now())).await;
+            if let Ok(Err(e)) = looked {
+                eprintln!("Couldn't look for a new version: {e:#}");
+            }
+            tokio::time::sleep(TICK).await;
+        }
     }
 
     async fn check_clock(&self) {

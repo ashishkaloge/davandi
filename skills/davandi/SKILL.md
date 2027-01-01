@@ -41,6 +41,9 @@ This file is the user's to change: tone, formats, examples. The rules on approva
 connection and hold whatever is written here. After an update of Davandi, and with the
 user's yes, `set_up_skill` brings a copy they never changed up to date.
 
+When an answer has an `update` text, a newer Davandi is out. Tell the user once, after what they asked for.
+Never update without their yes in this conversation, or in an unattended run.
+
 ## Writing posts
 
 1. Call `get_posting_rules` for formats, limits and the accounts available to this profile. When multiple accounts are available for one platform, take the ones that `brands` lists for the brand this post is for, or confirm the intended one. Use its key in `account`. Never mix two brands in one post. Use a separate post per account on the same platform. Never change profiles to work around a missing assignment.

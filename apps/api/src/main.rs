@@ -18,6 +18,7 @@ mod social;
 mod source_inbox;
 mod startup;
 mod sync;
+mod update;
 mod web;
 
 use anyhow::{Context, Result};
@@ -124,6 +125,7 @@ async fn serve(port: u16, open: bool) -> Result<()> {
         lock(&db).set_meta("youtube_connected", youtube)?;
     }
     sync::expire_youtube(&mut lock(&db), chrono::Utc::now())?;
+    update::started(&lock(&db))?;
     posts::start(&db)?;
     let syncer = Arc::new(sync::Syncer::new(db));
     tokio::spawn(Arc::clone(&syncer).run());

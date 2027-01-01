@@ -444,7 +444,7 @@ const ACCEPT: &str = "application/vnd.github+json";
 
 /// Tests and screenshots point a debug build at a stand-in for GitHub. A release build always
 /// talks to GitHub itself, so nothing in the environment can send the key somewhere else.
-fn api_base() -> String {
+pub(crate) fn api_base() -> String {
     if cfg!(debug_assertions)
         && let Ok(base) = std::env::var("DAVANDI_FAKE_GITHUB")
     {

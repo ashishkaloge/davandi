@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { api, type PublishingHealth } from '#lib/api.ts';
+	import { AGENTS } from '#lib/agents.ts';
 	import { CommentIcon, TerminalIcon } from '@davandi/ui/icons';
 	import { Button, Panel, Row } from '@davandi/ui/primitives';
 	import ConnectionCard from '#lib/ConnectionCard.svelte';
@@ -23,11 +24,12 @@
 
 <div class="space-y-6 pt-4">
 	<div class="grid auto-rows-fr gap-4 @min-[43rem]:grid-cols-2 @min-[43rem]:gap-6">
-		<ConnectionCard place={{ label: 'Claude', Icon: CommentIcon, href: '/mcp?agent=claude', summary: 'Draft and schedule posts from Claude Code.' }} />
-		<ConnectionCard place={{ label: 'Codex', Icon: TerminalIcon, href: '/mcp?agent=codex', summary: 'Manage posts from your Codex chats.' }} />
+		{#each AGENTS as agent (agent.id)}
+			<ConnectionCard place={{ label: agent.label, Icon: agent.open ? CommentIcon : TerminalIcon, href: `/mcp?agent=${agent.id}`, summary: agent.where }} />
+		{/each}
 	</div>
 	<Panel>
-		<Row title="Other agents" note="Use Gemini, Antigravity or a local client that supports MCP.">
+		<Row title="Other agents" note="Any agent on this computer that can start an MCP server works too.">
 			{#snippet control()}<Button href="/mcp?agent=custom">Set up another agent</Button>{/snippet}
 		</Row>
 		<Row title="Posting accounts" note={summary}>

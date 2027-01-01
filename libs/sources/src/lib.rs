@@ -4,6 +4,7 @@
 //! module with a separate key, so that nothing here can change anything.
 
 pub mod github;
+pub mod release;
 pub mod youtube;
 
 use anyhow::Result;

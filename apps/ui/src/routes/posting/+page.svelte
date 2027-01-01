@@ -7,6 +7,7 @@
 	import Brands from './Brands.svelte';
 	import PostingTimes from './PostingTimes.svelte';
 	import OutsideCount from './OutsideCount.svelte';
+	import { AGENTS, agentName } from '#lib/agents.ts';
 	import { api, type AgentAccounts, type AgentPolicies } from '#lib/api.ts';
 	import { connectAt, PLATFORMS, type PlatformId } from '#lib/places.ts';
 	import { posts } from '#lib/posts.svelte.ts';
@@ -16,13 +17,12 @@
 	const rules = $derived(posts.rules);
 	onMount(() => void posts.read());
 
-	const names: Record<string, string> = { claude: 'Claude', codex: 'Codex', gemini: 'Gemini', antigravity: 'Antigravity' };
 	const requested = $derived(page.url.searchParams.get('agent') ?? '');
 	let agent = $derived(/^[a-z](?:[a-z0-9_-]{0,30}[a-z0-9])?$/.test(requested) && requested !== 'davandi' ? requested : 'claude');
 	let changes = $state.raw<AgentAccounts | null | undefined>();
 	const assigned = $derived(changes === undefined ? rules?.agent_accounts : changes);
-	const profiles = $derived([...new Set([...Object.keys(names), ...Object.keys(assigned ?? {}), agent])].map((id) =>
-		({ value: id, label: Object.hasOwn(names, id) ? names[id]! : id })));
+	const profiles = $derived([...new Set([...AGENTS.map((a) => a.id), ...Object.keys(assigned ?? {}), agent])].map((id) =>
+		({ value: id, label: agentName(id) })));
 	let policies = $state.raw<AgentPolicies>();
 	const policy = $derived((policies ?? rules?.agent_policies)?.[agent] ?? { weekly: null, engagement: false });
 	const caps = [1, 2, 3, 4, 5, 7, 10, 14, 21, 28, 35].map((value) => ({ value, label: `${value} a week` }));
@@ -138,7 +138,7 @@
 					{#if policy.weekly && changes === undefined}
 						{#key agent}<OutsideCount profile={agent} />{/key}
 					{/if}
-					<Row title="Allow replies and likes from {names[agent] ?? agent}" note={rules.only_here
+					<Row title="Allow replies and likes from {agentName(agent)}" note={rules.only_here
 						? 'Your approval setting keeps replies and likes in Davandi.'
 						: 'Off by default. If enabled, the agent must show you the exact action and report your approval. Davandi cannot verify the chat.'}>
 						{#snippet control()}
