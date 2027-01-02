@@ -43,6 +43,11 @@ describe.each(drawn)('$path', (page) => {
 		expect(page.head).toContain(`<link rel="canonical" href="https://ashishkaloge.github.io/davandi${page.path}"/>`);
 	});
 
+	test('uses the public page and image URLs in link previews', () => {
+		expect(page.head).toContain(`<meta property="og:url" content="https://ashishkaloge.github.io/davandi${page.path}"/>`);
+		expect(page.head).toContain('<meta property="og:image" content="https://ashishkaloge.github.io/davandi/share.png"/>');
+	});
+
 	test('says to search engines only what a visitor reads', () => {
 		const data = JSON.parse(page.head.match(/<script type="application\/ld\+json">(.*?)<\/script>/)?.[1] ?? '');
 		const plain = page.text.replaceAll('&lt;', '<').replaceAll('&amp;', '&').replaceAll('&quot;', '"');
