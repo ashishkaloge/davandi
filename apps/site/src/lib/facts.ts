@@ -22,7 +22,7 @@ export const PLATFORMS: Platform[] = [
 	{ id: 'youtube', name: 'YouTube', text: 5000, pictures: 0, picture: 'A thumbnail for a video', video: 'A video or Short of up to 1 GB', back: 'Comments, and a report on your channel' }
 ];
 
-/** The agent tools by what they are for, 23 in all. facts.test.ts compares them with mcp.rs. */
+/** The agent tools by what they are for, 24 in all. facts.test.ts compares them with mcp.rs. */
 export const TOOLS = [
 	{
 		what: 'Write, plan and schedule',
@@ -43,6 +43,6 @@ export const TOOLS = [
 	},
 	{ what: 'Comments and post numbers', tools: ['read_inbox', 'respond_to_comment', 'get_post_insights', 'get_performance_report'] },
 	{ what: 'GitHub and YouTube numbers', tools: ['get_overview', 'get_repo', 'get_daily_traffic', 'get_activity', 'get_youtube'] },
-	{ what: 'Setup and health', tools: ['get_setup_guide', 'check_account_health'] }
+	{ what: 'Setup and health', tools: ['get_setup_guide', 'check_account_health', 'change_posting_settings'] }
 ];
 export const TOOL_COUNT = TOOLS.reduce((sum, group) => sum + group.tools.length, 0);

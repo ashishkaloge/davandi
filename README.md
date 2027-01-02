@@ -421,7 +421,7 @@ accounts. Leave the switch off for shared accounts. With two accounts on one pla
 explicitly and use separate posts for each. A single profile can have several accounts on the same platform. A login change never redirects an existing approval.
 
 The profile is a local routing choice. Anyone who can run commands as your Mac user can choose a profile.
-Keep account sign-in and profile assignment in Davandi. Daily posting work can stay in your MCP client.
+Keep account sign-in in Davandi. Daily posting work can stay in your MCP client.
 Keep Davandi running and your Mac awake for delivery.
 
 Then ask something like "How did my repos do this week?" or "Write a LinkedIn post about my latest
@@ -436,6 +436,10 @@ A yes in the chat is what the agent reports, and Davandi can't check it. If you'
 **Approve every post in Davandi** under Settings, Posting. A program that runs as you can always reach
 Davandi's own files, so this keeps an honest agent from posting too early. It isn't a wall against a hostile one.
 
+Your agent can ask to change the daily limit, or its own accounts, weekly limit and permission to reply, and does it after your yes.
+It refuses a choice that would hold scheduled posts. It can't switch off **Approve every post in Davandi**, and while
+that is on you change these settings yourself.
+
 The default agent limit is five posts per day. Each platform counts, so one text for three platforms is three posts. Your
 own posts don't count. A profile can also have a weekly limit shared across
 its assigned accounts, Monday to Sunday in the Mac's local time. Scheduled posts, follow-up comments,
@@ -447,7 +451,7 @@ For overlapping limits, include the activity for each affected profile. Davandi 
 Buffer or detect unreported activity. It checks the combined count again before sending.
 
 Replies and likes from MCP start off disabled. Enable them per profile only if you trust that client to
-obtain explicit approval. Approve every post in Davandi blocks engagement writes through MCP too.
+obtain explicit approval, or say yes when the agent asks. Approve every post in Davandi blocks engagement writes through MCP too.
 LinkedIn comment text and author names stay out of MCP. Check those comments in the dashboard.
 
 **The rules are in the connection**, so they hold whatever a skill says. Davandi also has an official writing skill. It
@@ -471,6 +475,7 @@ one that you changed. `davandi skills reset` brings the original back and keeps 
 | `get_youtube` | Your channel: the last 7 counted days, history, videos and where viewers came from |
 | `get_posting_rules` | The rules for approval, formats, length limits, your limits for agents, what is connected and whether a new version is out |
 | `set_up_skill` | Records your answer without starting the dashboard or syncing posts. Keeps edited files in any encoding and stops on a read error. |
+| `change_posting_settings` | After your yes, changes the daily limit for agents, or this profile's own accounts, weekly limit and permission to reply |
 | `check_account_health` | Local account status, pauses, limits, queued counts and next times for this profile |
 | `list_posts` | Search with `query` or filter by account, platform, status and time. Returns matching versions only. |
 | `check_duplicates` | Same or similar text on one account, excluding an optional current version |

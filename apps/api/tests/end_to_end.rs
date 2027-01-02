@@ -307,6 +307,7 @@ async fn collects_shows_and_shares() {
     assert_eq!(
         writes,
         [
+            "change_posting_settings",
             "delete_post",
             "respond_to_comment",
             "reuse_post",

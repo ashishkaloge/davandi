@@ -105,6 +105,12 @@ fn agents_write_the_user_says_yes_davandi_sends() {
     let rules = ask("get_posting_rules", json!({}));
     assert!(rules["rules"].as_array().unwrap().len() > 5);
     assert_eq!(rules["daily_limit_for_agents"], 5);
+    // A limit changes over the real connection, and back.
+    for daily in [8, 5] {
+        let yes = json!({ "daily_limit": daily, "user_approval": "Yes, do it" });
+        let said = ask("change_posting_settings", yes);
+        assert_eq!(said["daily_limit_for_agents"], daily);
+    }
     assert_eq!(rules["davandi_is_running"], true);
     assert!(
         rules["how_the_user_approves"]

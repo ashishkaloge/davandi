@@ -117,10 +117,12 @@ pub fn set(db: &Db, next: Option<Assignments>) -> Result<()> {
             }
         }
         if old.is_some() || next.is_some() {
-            // In shared mode approved_in may have come from a client display name.
-            // Never carry those approvals across a switch in either direction.
+            // An approval stays when the same agent keeps the same account. Shared mode gave every
+            // agent every account, so turning assignments on takes nothing from a profile that is
+            // assigned it now. Sharing again still asks for a new review.
             db.hold_unassigned(|name, platform, key| {
-                [old.as_ref(), next.as_ref()].into_iter().all(|routes| {
+                let before = old.as_ref().or(next.as_ref());
+                [before, next.as_ref()].into_iter().all(|routes| {
                     routes
                         .and_then(|r| r.get(name))
                         .is_some_and(|g| queue::assigned(g, platform, key))
