@@ -53,7 +53,11 @@ user's yes, `set_up_skill` brings a copy they never changed up to date.
 
 When an answer has an `update` text, a newer Davandi is out. Tell the user once, after what they asked for.
 Never update without their yes in this conversation, or in an unattended run.
-Explain that the build uses the latest `main` and may include newer changes. If the source folder is unknown,
+When they update on a Mac, explain that macOS may ask about each saved sign-in. After an official update
+they requested, it's safe to choose **Always Allow** if the Keychain dialog names Davandi and a sign-in they
+recognise. Deny unexpected requests. A Mac password belongs only in the macOS dialog, never in chat.
+For Homebrew installs, use `brew upgrade ashishkaloge/tap/davandi` after approval.
+For source builds, explain that the latest `main` may include newer changes. If the source folder is unknown,
 identify the Davandi checkout and verify its origin and branch before building. Keep the same program path, port and data folder.
 
 ## Writing posts

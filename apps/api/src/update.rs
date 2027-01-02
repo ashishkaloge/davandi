@@ -29,7 +29,7 @@ const RUNNING: &str = "running_version";
 const RESTART: &str = "Keep the same program path, data folder and port. In Terminal, press Ctrl+C and repeat the original launch command. \
 For a background start, quit just that dashboard and repeat the same start command or use your on-demand agent in a new chat. \
 If Davandi already starts at login, it will use the new version at your next login.";
-const MANUAL: &str = "First locate the original Davandi source and check that it is a clean copy of main from the official repository. \
+const MANUAL: &str = "For a source build, locate the original Davandi source and check that it is a clean copy of main from the official repository. \
 If you installed a copy, put the rebuilt program back in the same location.";
 
 type Version = [u32; 3];
@@ -69,8 +69,18 @@ pub fn routes() -> Router<Arc<Syncer>> {
 }
 
 /// The dashboard says which version runs, for a chat that was open during the update.
-pub fn started(db: &Db) -> Result<()> {
-    db.set_meta(RUNNING, Some(env!("CARGO_PKG_VERSION")))
+/// A background start leaves any upgrade review for the next manual launch.
+pub fn started(db: &Db, manual: bool) -> Result<bool> {
+    const PENDING: &str = "keychain_review_version";
+    let version = env!("CARGO_PKG_VERSION");
+    db.all_or_nothing(|db| {
+        let previous = db.meta(RUNNING)?.as_deref().and_then(parse);
+        let updated = (previous.is_some() && previous < parse(version))
+            || db.meta(PENDING)?.as_deref() == Some(version);
+        db.set_meta(RUNNING, Some(version))?;
+        db.set_meta(PENDING, (updated && !manual).then_some(version))?;
+        Ok(manual && updated)
+    })
 }
 
 fn is_on(db: &Db) -> Result<bool> {
@@ -118,7 +128,12 @@ fn available(db: &Db) -> Result<Option<Update>> {
     let then = if line.is_some() {
         RESTART.to_owned()
     } else {
-        format!("{MANUAL} {RESTART}")
+        let brew = if cfg!(target_os = "macos") {
+            "If you installed with Homebrew, run `brew upgrade ashishkaloge/tap/davandi`. "
+        } else {
+            ""
+        };
+        format!("{brew}{MANUAL} {RESTART}")
     };
     Ok(Some(Update {
         version: written(latest),
@@ -165,13 +180,22 @@ fn build_line(program: &Path) -> Option<String> {
 /// For whichever agent asks. It hears of a version until the user updates or skips it.
 pub fn for_agent(db: &Db) -> Result<Option<String>> {
     Ok(available(db)?.filter(|u| !u.skipped).map(|u| {
+        let keychain = if cfg!(target_os = "macos") {
+            "When they update, explain that macOS may ask for each saved sign-in. \
+After an official update they requested, it is safe to choose Always Allow if the dialog names Davandi and a sign-in they recognise. \
+This lets Davandi keep using that sign-in. Deny unexpected requests. \
+Enter the Mac password only in the macOS Keychain dialog, never in chat. Never approve it for them. \
+Check affected accounts before relying on scheduled posts. "
+        } else {
+            ""
+        };
         let instruction = match u.line {
             Some(line) => format!("After a yes, run this line or give it to them: `{line}`."),
             None => "There is no verified build command for this installation.".to_owned(),
         };
         format!(
             "Davandi {} is out, and the user has {}. Tell them once in this conversation, after what they asked for, and ask if they want to update. \
-Their posts, history and sign-ins stay. What changed: {}. Explain that building the latest main can include changes since that release. \
+Their posts, history and saved sign-ins stay on this computer. {keychain}What changed: {}. Explain that building the latest main can include changes since that release. \
 Change nothing before their yes here, and never in a scheduled or unattended run. {instruction} {} \
 If they say no, leave it. In Davandi, under Settings, General, they can skip this version or turn the check off.",
             u.version, u.current, u.url, u.then
@@ -254,6 +278,23 @@ mod tests {
         assert!(due());
         db.set_meta(SWITCH, Some("0")).unwrap();
         assert!(!due());
+    }
+
+    #[test]
+    fn only_an_upgrade_counts_as_an_update() {
+        let db = Db::in_memory();
+        assert!(!started(&db, true).unwrap());
+        assert!(!started(&db, true).unwrap());
+        db.set_meta(RUNNING, Some("0.9.0")).unwrap();
+        assert!(started(&db, true).unwrap());
+        assert!(!started(&db, true).unwrap());
+        db.set_meta(RUNNING, Some("0.9.0")).unwrap();
+        assert!(!started(&db, false).unwrap());
+        assert!(!started(&db, false).unwrap());
+        assert!(started(&db, true).unwrap());
+        assert!(!started(&db, true).unwrap());
+        db.set_meta(RUNNING, Some("99.0.0")).unwrap();
+        assert!(!started(&db, true).unwrap());
     }
 
     #[test]

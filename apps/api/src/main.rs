@@ -24,7 +24,7 @@ mod web;
 use anyhow::{Context, Result};
 use clap::{Parser, Subcommand, ValueEnum};
 use davandi_history::{db, lock};
-use std::io::ErrorKind;
+use std::io::{ErrorKind, IsTerminal};
 use std::net::Ipv4Addr;
 use std::sync::{Arc, Mutex};
 
@@ -125,10 +125,11 @@ async fn serve(port: u16, open: bool) -> Result<()> {
         lock(&db).set_meta("youtube_connected", youtube)?;
     }
     sync::expire_youtube(&mut lock(&db), chrono::Utc::now())?;
-    update::started(&lock(&db))?;
+    let manual = open && std::io::stdin().is_terminal() && std::io::stderr().is_terminal();
+    let manual_update = update::started(&lock(&db), manual)?;
     posts::start(&db)?;
     let syncer = Arc::new(sync::Syncer::new(db));
-    tokio::spawn(Arc::clone(&syncer).run());
+    tokio::spawn(Arc::clone(&syncer).run(manual_update));
 
     println!("Davandi is running at {url}. Press Ctrl+C to stop.");
     if open {
