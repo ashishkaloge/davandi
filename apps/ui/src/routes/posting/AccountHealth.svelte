@@ -55,7 +55,11 @@
 				{/if}
 			{/snippet}
 			{#snippet control()}
-				{#if !a.ready}<Button variant="ghost" href={connectAt(a.platform)}>Check connection</Button>{/if}
+				{#if a.keychain_blocked}
+					<Button variant="ghost" href="/general" aria-label={`Review access for ${label}`}>Review access</Button>
+				{:else if !a.ready}
+					<Button variant="ghost" href={connectAt(a.platform)}>Check connection</Button>
+				{/if}
 				{#if a.key && a.name !== null}
 					<Button variant={a.paused ? 'plain' : 'ghost'} disabled={busy} aria-label={(a.paused ? 'Resume ' : 'Pause ') + label}
 						onclick={() => change(!a.paused, a)}>{a.paused ? 'Resume account' : 'Pause account'}</Button>

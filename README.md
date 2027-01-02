@@ -364,12 +364,14 @@ If an agent started it in the background, quit that dashboard before starting it
 run `davandi autostart on` again to restart the background copy and update the login item.
 
 After an update, start Davandi yourself and check your connected accounts before relying on scheduled posts.
-When you run `davandi` in Terminal after upgrading, macOS may ask for access to each saved sign-in.
+When you type `davandi` in Terminal after an update or a rebuild, it checks your saved sign-ins.
+This works even if the version number stayed the same. macOS may ask separately for each sign-in
+it blocked. If you decline one, Davandi continues checking the others.
 If you requested the update and recognise Davandi and the sign-in, choose **Always Allow** to let
 Davandi keep using it. Enter your Mac password only in the macOS Keychain dialog. Deny unexpected requests.
 
-Background starts stay quiet. If access is blocked, use **Settings → General → Review access** for that
-account. You can keep writing drafts, but scheduled posts for the account may miss their time.
+Background starts stay quiet. To try again later, use **Settings → General → Review access** for that
+account. Posting and your agent’s account health report flag blocked sign-ins until access is restored. You can keep writing drafts, but scheduled posts for the account may miss their time.
 Check for missed posts afterwards. Davandi does not resend them automatically.
 
 If an agent points to an old
@@ -485,7 +487,7 @@ one that you changed. `davandi skills reset` brings the original back and keeps 
 | `get_posting_rules` | The rules for approval, formats, length limits, your limits for agents, what is connected and whether a new version is out |
 | `set_up_skill` | Records your answer without starting the dashboard or syncing posts. Keeps edited files in any encoding and stops on a read error. |
 | `change_posting_settings` | After your yes, changes the daily limit for agents, or this profile's own accounts, weekly limit and permission to reply |
-| `check_account_health` | Local account status, pauses, limits, queued counts and next times for this profile |
+| `check_account_health` | Local account status including blocked Keychain access, pauses, limits, queued counts and next times for this profile |
 | `list_posts` | Search with `query` or filter by account, platform, status and time. Returns matching versions only. |
 | `check_duplicates` | Same or similar text on one account, excluding an optional current version |
 | `reuse_post` | Make up to 12 independent drafts from a reviewed source version and revision |

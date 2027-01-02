@@ -21,6 +21,7 @@ import Instagram from './routes/instagram/+page.svelte';
 import Facebook from './routes/facebook/+page.svelte';
 import LinkedIn from './routes/linkedin/+page.svelte';
 import Posting from './routes/posting/+page.svelte';
+import AccountHealth from './routes/posting/AccountHealth.svelte';
 import RepoPage from './routes/repo/[owner]/[name]/+page.svelte';
 import Repos from './routes/repos/+page.svelte';
 import Schedule from './routes/schedule/+page.svelte';
@@ -1037,6 +1038,42 @@ test('brands can be set as soon as there are two accounts, whatever their platfo
 	answers['/api/posting'] = { ...rules, connected: ['x', 'threads'], accounts: { x: one, threads: two } };
 	await posts.read();
 	await settled(() => expect(field('Brand of Personal on Threads')).toBeTruthy());
+});
+
+test('posting health sends only blocked sign-ins to General for review', async () => {
+	const account = { platform: 'x', paused: false, pending: 0, scheduled: 0, assignments: [] };
+	const blocked = 'macOS blocked this saved sign-in.';
+	const text = await show(AccountHealth, { health: { paused: false, restricted: false, accounts: [
+		{ ...account, ...xAccounts[0], ready: false, keychain_blocked: true, problem: blocked },
+		{ ...account, ...xAccounts[1], ready: false, problem: 'Login expired.' },
+		{ ...account, key: 'three', name: 'Team', ready: true, keychain_blocked: false, problem: null }
+	] } });
+	expect(text).toContain(blocked);
+	expect(text).toContain('Login expired.');
+	expect(text).toContain('Ready');
+	expect(named('Review access for X · Studio').getAttribute('href')).toBe('/general');
+	expect([...document.querySelectorAll('a')].map((a) => [a.textContent?.trim(), a.pathname])).toEqual([
+		['Review access', '/general'], ['Check connection', '/x']
+	]);
+});
+
+test('an open Posting page reflects access restored in the Mac dialog', async () => {
+	const blocked = 'macOS blocked this saved sign-in.';
+	const row = { ...xAccounts[0], platform: 'x', paused: false, pending: 0, scheduled: 2, assignments: [] };
+	const posting = (denied: boolean) => ({ ...rules, health: {
+		paused: false, restricted: false,
+		accounts: [{ ...row, ready: !denied, keychain_blocked: denied, problem: denied ? blocked : null }]
+	} });
+	app.status = { ...status, keychain_blocked: [{ id: 'first', label: 'Example' }] };
+	answers['/api/posting'] = posting(true);
+	await show(Posting);
+	await settled(() => expect(document.body.textContent).toContain(blocked));
+	answers['/api/posting'] = posting(false);
+	app.status = { ...status, keychain_blocked: [] };
+	await settled(() => {
+		expect(document.body.textContent).not.toContain(blocked);
+		expect(document.body.textContent).toContain('2 scheduled');
+	});
 });
 
 test('posting health names the exact account and keeps its pause across a queue resume', async () => {

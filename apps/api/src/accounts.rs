@@ -146,13 +146,24 @@ fn posts_to(id: &str) -> Result<(&'static Platform, &'static dyn Publisher)> {
     Ok((p, publisher))
 }
 
+// The Keychain operation finishes before we take the database lock. A failed
+// health refresh must not interrupt a token renewal or change its outcome.
+fn observed<T>(_db: &Mutex<Db>, result: Result<T>) -> Result<T> {
+    #[cfg(target_os = "macos")]
+    key::access::refresh(_db);
+    result
+}
+
 fn keep_login(db: &Mutex<Db>, p: &Platform, new: Connected) -> Result<()> {
     let saved = StoredLogin {
         key: new.account.key.clone(),
         login: new.login,
     };
     let slot = slot(&lock(db), p.id, &saved.key)?;
-    key::save_posting(&slot, &serde_json::to_string(&saved)?)?;
+    observed(
+        db,
+        key::save_posting(&slot, &serde_json::to_string(&saved)?),
+    )?;
     let shown = Shown {
         account: new.account,
         problem: None,
@@ -194,7 +205,7 @@ fn disconnect(db: &Mutex<Db>, id: &str, account: Option<&str>) -> Result<()> {
     let _change = lock(&CHANGE);
     let key = select(&lock(db), id, account)?;
     let slot = slot(&lock(db), id, &key)?;
-    if let Some(raw) = key::load_posting(&slot)? {
+    if let Some(raw) = observed(db, key::load_posting(&slot))? {
         // Only an unverified account can use the format from before account binding.
         let login = match serde_json::from_str::<StoredLogin>(&raw) {
             Ok(saved) if saved.key == key => saved.login,
@@ -204,7 +215,7 @@ fn disconnect(db: &Mutex<Db>, id: &str, account: Option<&str>) -> Result<()> {
         if let Err(e) = publisher.leave(&net(p), &login) {
             eprintln!("{} wasn't told about the disconnect: {e:#}", p.name);
         }
-        key::remove_posting(&slot)?;
+        observed(db, key::remove_posting(&slot))?;
     }
     lock(db).all_or_nothing(|db| {
         db.hold_for_account_disconnect(id, &key)?;
@@ -249,7 +260,7 @@ fn login(
     let missing = || format!("{} isn't connected.", p.name);
     let shown = find(&lock(db), p.id, expected)?.with_context(missing)?;
     let slot = slot(&lock(db), p.id, expected)?;
-    let raw = key::load_posting(&slot)?.with_context(missing)?;
+    let raw = observed(db, key::load_posting(&slot))?.with_context(missing)?;
     let login = checked_login(&raw, &shown, expected)?;
     if shown.account.renew_at.is_none_or(|t| t > Utc::now()) {
         return Ok(login);
@@ -491,7 +502,10 @@ fn own_app(
         Some(key) => Some(slot(&lock(db), id, key)?),
         None => None,
     };
-    let saved = slot.map(|s| key::load_posting(&s)).transpose()?.flatten();
+    let saved = slot
+        .map(|s| observed(db, key::load_posting(&s)))
+        .transpose()?
+        .flatten();
     let app = saved
         .and_then(|raw| serde_json::from_str::<StoredLogin>(&raw).ok())
         .and_then(|saved| publisher.own_app(&saved.login));

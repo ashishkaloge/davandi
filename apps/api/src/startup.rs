@@ -8,6 +8,26 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
 
+/// Ad hoc signed Mac builds can change without a version bump. Compare the
+/// executable itself, so a symlink, move or timestamp change doesn't count.
+#[cfg(target_os = "macos")]
+pub fn build_id() -> std::io::Result<String> {
+    use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
+    use sha2::{Digest, Sha256};
+    use std::io::Read;
+
+    let mut file = File::open(std::env::current_exe()?)?;
+    let mut hash = Sha256::new();
+    let mut buffer = vec![0; 64 * 1024];
+    loop {
+        let n = file.read(&mut buffer)?;
+        if n == 0 {
+            return Ok(URL_SAFE_NO_PAD.encode(hash.finalize()));
+        }
+        hash.update(&buffer[..n]);
+    }
+}
+
 /// Hold this until exit, and take it before the data is opened, because opening can update it.
 /// Different ports can otherwise run recovery and delivery against the same database. The OS
 /// releases the lock even after a power loss.

@@ -6,6 +6,53 @@ use common::{data, mcp, mcp_with_args, sandbox};
 use davandi_history::db::{Db, Status, Yes};
 use serde_json::{Value, json};
 
+#[cfg(target_os = "macos")]
+#[test]
+fn mcp_reads_only_assigned_keychain_problems_and_sees_recovery() {
+    use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
+    use sha2::{Digest, Sha256};
+    let dir = sandbox();
+    let db = Db::open(&dir.join("davandi.db")).unwrap();
+    db.set_meta(
+        "post_threads_account",
+        Some(r#"{"key":"one","name":"First"}"#),
+    )
+    .unwrap();
+    db.set_meta(
+        "post_threads_others",
+        Some(r#"[{"key":"two","name":"Second"},{"key":"third","name":"Outside"}]"#),
+    )
+    .unwrap();
+    db.set_meta(
+        "agent_accounts",
+        Some(r#"{"writer":{"threads":["one","two"]},"other":{"threads":"third"}}"#),
+    )
+    .unwrap();
+    let ids = ["post_threads_two/two", "post_threads_third/third"]
+        .map(|s| URL_SAFE_NO_PAD.encode(Sha256::digest(s)));
+    db.set_meta("keychain_blocked_ids", Some(&json!(ids).to_string()))
+        .unwrap();
+    let read = || {
+        let answer = mcp_with_args(
+            &dir,
+            &["--agent", "writer"],
+            &[("check_account_health", json!({}))],
+        );
+        data(&answer[1])["data"]["accounts"].clone()
+    };
+    let rows = read();
+    assert_eq!(rows.as_array().unwrap().len(), 2);
+    assert_eq!(rows[0]["ready"], true);
+    assert_eq!(rows[1]["ready"], false);
+    assert_eq!(rows[1]["keychain_blocked"], true);
+    assert!(rows[1]["problem"].as_str().unwrap().contains("macOS"));
+    for private in ["Outside", "third", &ids[0], &ids[1]] {
+        assert!(!rows.to_string().contains(private));
+    }
+    db.set_meta("keychain_blocked_ids", None).unwrap();
+    assert_eq!(read()[1]["ready"], true);
+}
+
 #[test]
 fn agent_reuses_only_assigned_content_and_plans_without_implied_approval() {
     let dir = sandbox();

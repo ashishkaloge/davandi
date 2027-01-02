@@ -745,7 +745,7 @@ impl Server {
     }
 
     #[tool(
-        description = "Check local posting account health for this profile, including connection problems, expiry, queue and account pauses, pending approvals, next scheduled times, assignments and limits. No sign-in, provider checks or changes.",
+        description = "Check local posting account health for this profile, including blocked Keychain access, expiry, queue and account pauses, pending approvals, next scheduled times, assignments and limits. If keychain_blocked is true, only the user can review access in Davandi. No sign-in, credential reads, provider checks or changes.",
         annotations(read_only_hint = true, open_world_hint = false)
     )]
     async fn check_account_health(&self) -> Reply {

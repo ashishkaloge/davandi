@@ -61,8 +61,12 @@ struct Item {
 }
 
 fn item(slot: String, label: String, account: &str) -> Item {
-    let id = web::challenge(&format!("{slot}/{account}"));
+    let id = item_id(&slot, account);
     Item { slot, label, id }
+}
+
+fn item_id(slot: &str, account: &str) -> String {
+    web::challenge(&format!("{slot}/{account}"))
 }
 
 // No user-supplied Keychain slot. Rebuild the list from current connection
@@ -93,18 +97,92 @@ fn connected(db: &Db) -> Result<Vec<Item>> {
     Ok(items)
 }
 
-// Check once, off the dashboard thread. A denied read records only the
-// affected slot. Polling the dashboard never reads an item or opens a dialog.
+// MCP is a separate, read-only process. Share only opaque IDs, never the
+// Keychain contents. A reused primary slot must not flag its new occupant.
+const HEALTH: &str = "keychain_blocked_ids";
+const CHECKING: &str = "checking";
+
+pub fn begin_check(db: &Db) -> Result<()> {
+    db.set_meta(HEALTH, Some(CHECKING))
+}
+
+pub fn health(db: &Db) -> Result<Option<BTreeSet<String>>> {
+    match db.meta(HEALTH)?.as_deref() {
+        Some(CHECKING) => Ok(None),
+        Some(ids) => Ok(Some(serde_json::from_str(ids)?)),
+        None => Ok(Some(BTreeSet::new())),
+    }
+}
+
+pub fn posting_blocked(
+    db: &Db,
+    ids: &BTreeSet<String>,
+    platform: &str,
+    account: &str,
+) -> Result<bool> {
+    if ids.is_empty() {
+        return Ok(false);
+    }
+    let slot = accounts::slot(db, platform, account)?;
+    Ok(ids.contains(&item_id(&posting(&slot), account)))
+}
+
+fn remember(db: &Db, initial: bool) -> Result<()> {
+    let previous = db.meta(HEALTH)?;
+    if !initial && previous.as_deref() == Some(CHECKING) {
+        return Ok(());
+    }
+    let blocked = lock(&BLOCKED).clone();
+    let ids = if blocked.is_empty() {
+        None
+    } else {
+        let ids: BTreeSet<_> = connected(db)?
+            .into_iter()
+            .filter(|i| blocked.contains(&i.slot))
+            .map(|i| i.id)
+            .collect();
+        Some(serde_json::to_string(&ids)?)
+    };
+    if ids != previous {
+        db.set_meta(HEALTH, ids.as_deref())?;
+    }
+    Ok(())
+}
+
+pub fn refresh(db: &Mutex<Db>) {
+    if remember(&lock(db), false).is_err() {
+        eprintln!("Couldn't update saved sign-in health.");
+    }
+}
+
+// Check every sign-in before the first dialog. While the user decides,
+// the dashboard and agents must already know which accounts are blocked.
 pub fn check_saved(db: &Mutex<Db>, manual_update: bool) -> Result<()> {
+    check_all(
+        db,
+        manual_update,
+        |slot| drop(store::load(slot)),
+        |id| request_access(db, id, false),
+    )
+}
+
+fn check_all(
+    db: &Mutex<Db>,
+    manual_update: bool,
+    mut check: impl FnMut(&str),
+    mut review: impl FnMut(&str) -> Result<()>,
+) -> Result<()> {
     let slots = connected(&lock(db))?;
-    for entry in slots {
-        if let Err(error) = store::load(&entry.slot)
-            && manual_update
-            && blocked(&error)
-        {
-            // The Mac owns the permission dialog. A refusal leaves Settings available.
-            let _serial = lock(&ACCESS);
-            let _ = review_slot(&entry.slot);
+    for entry in &slots {
+        check(&entry.slot);
+    }
+    remember(&lock(db), true)?;
+    if manual_update {
+        for entry in slots {
+            if is_blocked(&entry.slot) {
+                // A cancelled request must not prevent review of the remaining accounts.
+                let _ = review(&entry.id);
+            }
         }
     }
     Ok(())
@@ -159,6 +237,22 @@ fn review_slot(slot: &str) -> Result<()> {
     Ok(())
 }
 
+fn request_access(db: &Mutex<Db>, id: &str, from_settings: bool) -> Result<()> {
+    let slot = selected(&lock(db), id)?;
+    {
+        // A second click must not queue a duplicate dialog.
+        let _serial = if from_settings {
+            ACCESS
+                .try_lock()
+                .map_err(|_| anyhow::anyhow!("Another Keychain request is in progress."))?
+        } else {
+            lock(&ACCESS)
+        };
+        review_slot(&slot)?;
+    }
+    remember(&lock(db), false)
+}
+
 pub async fn review(State(app): App, headers: HeaderMap, Json(request): Json<Request>) -> Answer {
     let host = headers
         .get(header::HOST)
@@ -173,15 +267,7 @@ pub async fn review(State(app): App, headers: HeaderMap, Json(request): Json<Req
         ));
     }
     let syncer = app.clone();
-    blocking(move || {
-        let slot = selected(&lock(&syncer.db), &request.id)?;
-        // A second click never queues another prompt.
-        let _serial = ACCESS
-            .try_lock()
-            .map_err(|_| anyhow::anyhow!("Another Keychain request is in progress."))?;
-        review_slot(&slot)
-    })
-    .await?;
+    blocking(move || request_access(&syncer.db, &request.id, true)).await?;
     app.ask();
     Ok(Json(json!({})))
 }
@@ -189,7 +275,71 @@ pub async fn review(State(app): App, headers: HeaderMap, Json(request): Json<Req
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::account_health::{Viewer, report};
     use davandi_posting::platforms;
+
+    #[test]
+    fn manual_update_offers_each_denied_item_and_keeps_settings_available() -> Result<()> {
+        let db = Mutex::new(Db::in_memory());
+        let rows = || -> Result<Vec<serde_json::Value>> {
+            Ok(report(&lock(&db), Viewer::Dashboard)?["accounts"]
+                .as_array()
+                .unwrap()
+                .clone())
+        };
+        check_all(
+            &db,
+            true,
+            |_| panic!("fresh install"),
+            |_| panic!("unexpected dialog"),
+        )?;
+        lock(&db).set_meta(
+            &platforms::place("threads"),
+            Some(r#"{"key":"a","name":"First"}"#),
+        )?;
+        lock(&db).set_meta(
+            &platforms::others("threads"),
+            Some(r#"[{"key":"b","name":"Second"},{"key":"c","name":"Third"}]"#),
+        )?;
+        begin_check(&lock(&db))?;
+        assert!(rows()?.iter().all(|r| r["ready"] == false));
+        let denied = |slot: &str| {
+            let result: Result<()> = silent(slot, || {
+                if slot.ends_with("_c") {
+                    return Ok(());
+                }
+                Err(Error::from_code(-25308).into())
+            });
+            assert_eq!(result.is_ok(), slot.ends_with("_c"));
+        };
+        check_all(&db, false, denied, |_| panic!("background dialog"))?;
+        let mut offered = vec![];
+        check_all(&db, true, denied, |id| {
+            let slot = selected(&lock(&db), id)?;
+            offered.push(slot.clone());
+            let health = rows()?;
+            assert_eq!(health[0]["keychain_blocked"], true);
+            assert_eq!(health[1]["ready"], false);
+            assert_eq!(health[2]["ready"], true);
+            if offered.len() == 1 {
+                anyhow::bail!("User declined");
+            }
+            silent(&slot, || Ok(()))?;
+            refresh(&db);
+            Ok(())
+        })?;
+        assert_eq!(offered, ["post_threads", "post_threads_b"]);
+        let remaining = pending(&lock(&db))?;
+        assert_eq!(remaining.as_array().unwrap().len(), 1);
+        assert_eq!(rows()?[1]["ready"], true);
+        let retry = selected(&lock(&db), remaining[0]["id"].as_str().unwrap())?;
+        assert_eq!(retry, offered[0]);
+        silent(&retry, || Ok(()))?;
+        refresh(&db);
+        assert!(rows()?.iter().all(|r| r["ready"] == true));
+        assert_eq!(pending(&lock(&db))?, json!([]));
+        Ok(())
+    }
 
     #[test]
     fn only_blocked_current_slots_can_request_access() -> Result<()> {

@@ -32,7 +32,8 @@ security list-keychains -d user -s "$chain"
 security default-keychain -d user -s "$chain"
 
 probe() {
-    DAVANDI_PROBE_STEP=$2 "$work/$1/davandi" --ignored --exact key::tests::keychain_upgrade --nocapture
+    DAVANDI_PROBE_DB="$work/upgrade.db" DAVANDI_PROBE_STEP=$2 \
+        "$work/$1/davandi" --ignored --exact key::tests::keychain_upgrade --nocapture
 }
 
 probe old save
@@ -43,6 +44,7 @@ printf '%s\n' "$output"
 # A fresh process must still read the original value even if macOS blocked the update.
 probe old cleanup
 [[ $status == 0 ]]
+[[ $output == *"Recognised the same-version rebuild once."* ]]
 # Distinguish a cross-build access restriction from a broken Keychain on the new build.
 DAVANDI_PROBE_ID=$(uuidgen | tr -d '-')
 probe new new-save

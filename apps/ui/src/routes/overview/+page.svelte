@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
+	import { app } from '#lib/state.svelte.ts';
 	import { api, type PublishingHealth } from '#lib/api.ts';
 	import { AGENTS } from '#lib/agents.ts';
 	import { CommentIcon, TerminalIcon } from '@davandi/ui/icons';
@@ -7,8 +7,16 @@
 	import ConnectionCard from '#lib/ConnectionCard.svelte';
 	let health = $state.raw<PublishingHealth>();
 	let failed = $state(false);
-	onMount(() => {
-		void api.posting().then((rules) => (health = rules.health)).catch(() => (failed = true));
+	$effect(() => {
+		void app.keychainVersion;
+		let current = true;
+		void api.posting().then((rules) => {
+			if (current) {
+				health = rules.health;
+				failed = false;
+			}
+		}).catch(() => { if (current) failed = true; });
+		return () => { current = false; };
 	});
 	const summary = $derived.by(() => {
 		if (failed) return 'Could not load account status. Check posting settings.';
