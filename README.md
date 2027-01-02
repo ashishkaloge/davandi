@@ -437,7 +437,9 @@ A yes in the chat is what the agent reports, and Davandi can't check it. If you'
 Davandi's own files, so this keeps an honest agent from posting too early. It isn't a wall against a hostile one.
 
 Your agent can ask to change the daily limit, or its own accounts, weekly limit and permission to reply, and does it after your yes.
-It refuses a choice that would hold scheduled posts. It can't switch off **Approve every post in Davandi**, and while
+Davandi refuses agent changes that would send a scheduled post back for review or put it over a weekly limit.
+Switching between shared and assigned accounts in Settings puts scheduled posts approved in chat back in review,
+even if the client name matches the profile. Your agent can't switch off **Approve every post in Davandi**, and while
 that is on you change these settings yourself.
 
 The default agent limit is five posts per day. Each platform counts, so one text for three platforms is three posts. Your

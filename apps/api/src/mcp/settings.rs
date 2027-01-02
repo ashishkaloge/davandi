@@ -3,11 +3,13 @@
 use crate::posts::AgentSettings;
 use crate::routing;
 use anyhow::{Context, Result, ensure};
+use chrono::{DateTime, Local, Weekday};
 use davandi_history::db::{Db, Status};
 use davandi_posting::queue::{self, Grant, Limits, Policy};
 use schemars::JsonSchema;
 use serde::Deserialize;
 use serde_json::{Value, json};
+use std::collections::{BTreeMap, BTreeSet};
 
 #[derive(Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
@@ -73,7 +75,7 @@ impl Change {
                 assignments.get(name).is_some_and(|g| !g.is_empty()),
                 "Assign accounts to this profile first, with accounts."
             );
-            let before = scheduled(db)?;
+            let before = scheduled(db, name)?;
             let save = |policies| {
                 AgentSettings {
                     restricted: true,
@@ -93,10 +95,15 @@ impl Change {
                 policy.engagement = allow;
             }
             save(Some(policies))?;
-            let held = before.saturating_sub(scheduled(db)?);
+            let after = scheduled(db, name)?;
+            let held = before.total.saturating_sub(after.total);
             ensure!(
                 held == 0,
-                "Nothing changed. Scheduled posts that would wait for approval again: {held}. Include their accounts, or ask the user to change this in Settings → Posting."
+                "Nothing changed. Scheduled posts that would wait for approval again: {held}. Switching from shared accounts requires a new review. Check the assignments in Settings → Posting."
+            );
+            ensure!(
+                after.over_limit.is_subset(&before.over_limit),
+                "Nothing changed. The weekly limit would prevent a scheduled post from going out. Check the accounts and limit in Settings → Posting."
             );
         }
         let name = profile.unwrap_or_default();
@@ -110,9 +117,44 @@ impl Change {
     }
 }
 
-fn scheduled(db: &Db) -> Result<usize> {
+#[derive(Default)]
+struct Schedule {
+    total: usize,
+    over_limit: BTreeSet<i64>,
+}
+
+// A weekly limit covers all posts on these accounts, including dashboard approvals.
+// Compare version IDs so an existing conflict doesn't prevent an unrelated change.
+fn scheduled(db: &Db, name: &str) -> Result<Schedule> {
     let posts = db.matching_posts(usize::MAX >> 1, |v| v.status == Status::Scheduled)?;
-    Ok(posts.iter().map(|p| p.versions.len()).sum())
+    let mut result = Schedule::default();
+    let limit = queue::policies(db)?.get(name).and_then(|p| p.weekly);
+    let grants = routing::assignments(db)?
+        .and_then(|mut m| m.remove(name))
+        .unwrap_or_default();
+    let keys = queue::account_keys(&grants);
+    let mut weeks = BTreeMap::new();
+    for v in posts.into_iter().flat_map(|p| p.versions) {
+        result.total += 1;
+        let Some(max) = limit else { continue };
+        if !keys.contains(&v.draft.account) {
+            continue;
+        }
+        let due = v
+            .due_at
+            .context("Missing scheduled time.")?
+            .parse::<DateTime<Local>>()?;
+        let monday = due.date_naive().week(Weekday::Mon).first_day();
+        if let std::collections::btree_map::Entry::Vacant(entry) = weeks.entry(monday) {
+            // None includes the scheduled post and its follow-up comments in the total.
+            let usage = queue::weekly_usage(db, name, &keys, max, monday, None)?;
+            entry.insert(usage.exceeds_limit(0));
+        }
+        if weeks[&monday] {
+            result.over_limit.insert(v.id);
+        }
+    }
+    Ok(result)
 }
 
 #[cfg(test)]
@@ -128,14 +170,21 @@ mod tests {
     }
 
     /// Two X accounts, each with a post by Claude that the user approved in chat.
-    fn two_scheduled() -> Result<Db> {
+    fn two_scheduled(assigned: bool) -> Result<Db> {
         let db = Db::in_memory();
         db.set_meta(&platforms::place("x"), Some(r#"{"key":"a","name":"One"}"#))?;
         db.set_meta(
             &platforms::others("x"),
             Some(r#"[{"key":"b","name":"Two"}]"#),
         )?;
-        let (who, now) = (Who::Agent("claude"), Utc::now());
+        if assigned {
+            routing::set(
+                &db,
+                Some(serde_json::from_value(json!({"claude":{"x":["a","b"]}}))?),
+            )?;
+        }
+        let who = Who::Agent(if assigned { "claude" } else { "Claude" });
+        let now = Utc::now();
         for account in ["a", "b"] {
             let d = Draft {
                 platform: "x".into(),
@@ -148,7 +197,7 @@ mod tests {
             let at = When::At(now + Duration::days(2));
             queue::schedule(&db, who, p.versions[0].id, at, Some("yes"), now, 0)?;
         }
-        assert_eq!(scheduled(&db)?, 2);
+        assert_eq!(scheduled(&db, "claude")?.total, 2);
         Ok(db)
     }
 
@@ -157,36 +206,84 @@ mod tests {
     }
 
     #[test]
-    fn the_first_assignment_keeps_approved_posts() -> Result<()> {
-        let db = two_scheduled()?;
+    fn keeping_assigned_accounts_keeps_approved_posts() -> Result<()> {
+        let db = two_scheduled(true)?;
         let said = apply(
             &db,
             json!({"accounts":["a","b"],"allow_replies":true,"weekly_limit":20,"daily_limit":8,"user_approval":"do it"}),
         )?;
-        assert_eq!(scheduled(&db)?, 2);
+        assert_eq!(scheduled(&db, "claude")?.total, 2);
         assert_eq!(said["daily_limit_for_agents"], 8);
         assert_eq!(said["policy"], json!({"weekly":20,"engagement":true}));
-        assert!(said["tell_the_user"].is_string());
+        assert!(said["tell_the_user"].is_null());
+        Ok(())
+    }
+
+    #[test]
+    fn shared_client_name_is_not_a_profile_approval() -> Result<()> {
+        let db = two_scheduled(false)?;
+        let e = apply(&db, json!({"accounts":["a","b"],"user_approval":"yes"}));
+        assert!(e.unwrap_err().to_string().contains("again: 2."));
+        assert!(routing::assignments(&db)?.is_none());
+        assert_eq!(scheduled(&db, "claude")?.total, 2);
+        // The same switch in the dashboard deliberately returns both to review.
+        routing::set(
+            &db,
+            Some(serde_json::from_value(json!({"claude":{"x":["a","b"]}}))?),
+        )?;
+        assert_eq!(scheduled(&db, "claude")?.total, 0);
+        Ok(())
+    }
+
+    #[test]
+    fn a_new_weekly_conflict_rolls_back_every_setting() -> Result<()> {
+        let db = two_scheduled(true)?;
+        apply(&db, json!({"weekly_limit":2,"user_approval":"yes"}))?;
+        let e = apply(
+            &db,
+            json!({"daily_limit":8,"weekly_limit":1,"allow_replies":true,"user_approval":"yes"}),
+        );
+        assert!(e.unwrap_err().to_string().contains("weekly limit"));
+        assert_eq!(queue::limits(&db)?.daily, Some(queue::DAILY_LIMIT));
+        let policy = &queue::policies(&db)?["claude"];
+        assert_eq!(policy.weekly, Some(2));
+        assert!(!policy.engagement);
+        assert_eq!(scheduled(&db, "claude")?.total, 2);
+        Ok(())
+    }
+
+    #[test]
+    fn an_existing_weekly_conflict_does_not_block_an_unrelated_change() -> Result<()> {
+        let db = two_scheduled(true)?;
+        db.set_meta("agent_policies", Some(r#"{"claude":{"weekly":1}}"#))?;
+        assert_eq!(scheduled(&db, "claude")?.over_limit.len(), 2);
+        let said = apply(&db, json!({"allow_replies":true,"user_approval":"yes"}))?;
+        assert_eq!(said["policy"], json!({"weekly":1,"engagement":true}));
+        assert_eq!(scheduled(&db, "claude")?.total, 2);
         Ok(())
     }
 
     #[test]
     fn a_choice_that_would_hold_posts_changes_nothing() -> Result<()> {
-        let db = two_scheduled()?;
+        let db = two_scheduled(true)?;
         let e = apply(
             &db,
             json!({"accounts":["a"],"daily_limit":8,"user_approval":"do it"}),
         );
         assert!(e.unwrap_err().to_string().contains("again: 1."));
-        assert_eq!(scheduled(&db)?, 2);
-        assert!(routing::assignments(&db)?.is_none());
+        assert_eq!(scheduled(&db, "claude")?.total, 2);
+        assert!(queue::assigned(
+            &routing::assignments(&db)?.unwrap()["claude"],
+            "x",
+            "b"
+        ));
         assert_eq!(queue::limits(&db)?.daily, Some(queue::DAILY_LIMIT));
         Ok(())
     }
 
     #[test]
     fn needs_a_yes_a_known_account_and_chat_approval() -> Result<()> {
-        let db = two_scheduled()?;
+        let db = two_scheduled(false)?;
         for v in [
             json!({"daily_limit":8,"user_approval":" "}),
             json!({"daily_limit":101,"user_approval":"yes"}),

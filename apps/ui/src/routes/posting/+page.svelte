@@ -149,7 +149,11 @@
 				{/if}
 			{/if}
 			{#if changes !== undefined}
-				<Row title={assigned ? 'Save assignments for all profiles?' : 'Share all accounts with every agent?'} note={assigned ? 'Scheduled posts stay approved when their agent keeps the account. The others wait for review. Adding an account turns off replies and likes until you enable them again.' : 'This clears individual assignments and limits. Posts approved in chat will wait for review.'}>
+				<Row title={assigned ? 'Save assignments for all profiles?' : 'Share all accounts with every agent?'} note={!assigned
+					? 'This clears individual assignments and limits. Posts approved in chat will wait for review.'
+					: rules.agent_accounts
+						? 'Posts approved in chat wait for review if the agent loses the account. Adding an account turns off replies and likes until you enable them again.'
+						: 'Switching from shared accounts puts all scheduled posts approved in chat back in review. Only profiles with assignments can post.'}>
 					{#snippet control()}
 						<Button variant="ghost" disabled={busy} onclick={reset}>Cancel</Button>
 						<Button variant="main" disabled={busy} onclick={() => saveAssignments(changes ?? null)}>Save assignments</Button>
