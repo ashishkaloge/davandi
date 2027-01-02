@@ -50,13 +50,24 @@ async fn a_new_version_reaches_every_agent_until_it_is_skipped() {
             data(&replies[2])["update"].clone(),
         ]
     };
-    for agent in ["claude", "gemini", "cursor", "studio"] {
+    for agent in ["claude", "codex", "gemini", "cursor", "studio"] {
         for text in told(agent) {
             let text = text.as_str().unwrap();
             assert!(text.contains("Davandi 99.0.0 is out"), "{text}");
             assert!(text.contains("before their yes"), "{text}");
             assert!(text.contains("changes since that release"), "{text}");
             assert!(text.contains("no verified build command"), "{text}");
+            assert_eq!(
+                text.contains("brew upgrade ashishkaloge/tap/davandi"),
+                cfg!(target_os = "macos")
+            );
+            assert_eq!(text.contains("Always Allow"), cfg!(target_os = "macos"));
+            if cfg!(target_os = "macos") {
+                assert!(text.contains("if the dialog names Davandi and a sign-in they recognise"));
+                assert!(text.contains("Deny unexpected requests"));
+                assert!(text.contains("only in the macOS Keychain dialog, never in chat"));
+                assert!(text.contains("Never approve it for them"));
+            }
             assert!(!text.contains("git pull") && !text.contains("npm ci"));
         }
     }

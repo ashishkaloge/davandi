@@ -1,5 +1,5 @@
 //! macOS has a single interaction switch for this process. Serialise every
-//! Keychain operation. Only an explicit request from Settings may show a dialog.
+//! Keychain operation. Only a manual update or a Settings request may show a dialog.
 use super::{GITHUB_ACCOUNT, YOUTUBE_ACCOUNT, posting, store, system};
 use crate::{
     accounts,
@@ -95,10 +95,17 @@ fn connected(db: &Db) -> Result<Vec<Item>> {
 
 // Check once, off the dashboard thread. A denied read records only the
 // affected slot. Polling the dashboard never reads an item or opens a dialog.
-pub fn check_saved(db: &Mutex<Db>) -> Result<()> {
+pub fn check_saved(db: &Mutex<Db>, manual_update: bool) -> Result<()> {
     let slots = connected(&lock(db))?;
     for entry in slots {
-        let _ = store::load(&entry.slot);
+        if let Err(error) = store::load(&entry.slot)
+            && manual_update
+            && blocked(&error)
+        {
+            // The Mac owns the permission dialog. A refusal leaves Settings available.
+            let _serial = lock(&ACCESS);
+            let _ = review_slot(&entry.slot);
+        }
     }
     Ok(())
 }
@@ -129,6 +136,29 @@ fn selected(db: &Db, id: &str) -> Result<String> {
     Ok(target.slot)
 }
 
+// Callers hold ACCESS, with no database lock during the dialog.
+fn review_slot(slot: &str) -> Result<()> {
+    #[cfg(debug_assertions)]
+    ensure!(
+        std::env::var("DAVANDI_TEST_STORE").as_deref() != Ok("1"),
+        "No interactive access in tests."
+    );
+    ensure!(
+        is_blocked(slot),
+        "Access already changed. Refresh the page."
+    );
+    let _ = system::read(slot)
+        .context("Access was not granted. Your saved sign-in is unchanged.")?
+        .context("This sign-in is missing. Connect the account again.")?;
+    let _quiet = SecKeychain::disable_user_interaction()?;
+    ensure!(
+        matches!(system::read(slot), Ok(Some(_))),
+        "Access is still blocked for background use. Check the sign-in before scheduling."
+    );
+    lock(&BLOCKED).remove(slot);
+    Ok(())
+}
+
 pub async fn review(State(app): App, headers: HeaderMap, Json(request): Json<Request>) -> Answer {
     let host = headers
         .get(header::HOST)
@@ -144,30 +174,12 @@ pub async fn review(State(app): App, headers: HeaderMap, Json(request): Json<Req
     }
     let syncer = app.clone();
     blocking(move || {
-        #[cfg(debug_assertions)]
-        ensure!(
-            std::env::var("DAVANDI_TEST_STORE").as_deref() != Ok("1"),
-            "No interactive access in tests."
-        );
         let slot = selected(&lock(&syncer.db), &request.id)?;
-        // No database lock during a dialog. A second click never queues a second prompt.
+        // A second click never queues another prompt.
         let _serial = ACCESS
             .try_lock()
             .map_err(|_| anyhow::anyhow!("Another Keychain request is in progress."))?;
-        ensure!(
-            is_blocked(&slot),
-            "Access already changed. Refresh the page."
-        );
-        let _ = system::read(&slot)
-            .context("Access was not granted. Your saved sign-in is unchanged.")?
-            .context("This sign-in is missing. Connect the account again.")?;
-        let _quiet = SecKeychain::disable_user_interaction()?;
-        ensure!(
-            matches!(system::read(&slot), Ok(Some(_))),
-            "Access is still blocked for background use. Check the sign-in before scheduling."
-        );
-        lock(&BLOCKED).remove(&slot);
-        Ok(())
+        review_slot(&slot)
     })
     .await?;
     app.ask();

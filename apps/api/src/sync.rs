@@ -64,10 +64,11 @@ impl Syncer {
         self.asked.notify_one();
     }
 
-    pub async fn run(self: Arc<Self>) {
+    pub async fn run(self: Arc<Self>, manual_update: bool) {
         // A slow network request must not delay clock-based cleanup.
         tokio::join!(
             self.run_syncs(),
+            self.check_saved(manual_update),
             self.check_clock(),
             self.look_for_updates()
         );
@@ -84,17 +85,21 @@ impl Syncer {
         }
     }
 
-    async fn check_clock(&self) {
+    async fn check_saved(&self, _manual_update: bool) {
         #[cfg(target_os = "macos")]
         {
             let db = Arc::clone(&self.db);
             if !matches!(
-                tokio::task::spawn_blocking(move || key::access::check_saved(&db)).await,
+                tokio::task::spawn_blocking(move || key::access::check_saved(&db, _manual_update))
+                    .await,
                 Ok(Ok(()))
             ) {
                 eprintln!("Couldn't check access to saved sign-ins.");
             }
         }
+    }
+
+    async fn check_clock(&self) {
         loop {
             let db = Arc::clone(&self.db);
             let _ = tokio::task::spawn_blocking(move || say_what_is_due(&db)).await;

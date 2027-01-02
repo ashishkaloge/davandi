@@ -7,6 +7,7 @@ DAVANDI_DATA_DIR=$(mktemp -d "$RUNNER_TEMP/davandi-smoke.XXXXXXXX")
 if [[ ${DAVANDI_UPGRADE_TEST:-} == 1 ]]; then
     DAVANDI_DATA_DIR="$RUNNER_TEMP/davandi-upgrade"
     test -s "$DAVANDI_DATA_DIR/davandi.db"
+    [[ $(sqlite3 "$DAVANDI_DATA_DIR/davandi.db" "SELECT value FROM meta WHERE key='running_version'") == 0.9.0 ]]
 fi
 version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml)
 [[ -n $version && $(davandi --version) == "davandi $version" ]]
@@ -29,9 +30,15 @@ test -s "$DAVANDI_DATA_DIR/davandi.db"
 kill -TERM "$pid"
 wait "$pid" || [[ $? == 143 ]]
 trap - EXIT
+[[ $(sqlite3 "$DAVANDI_DATA_DIR/davandi.db" "SELECT value FROM meta WHERE key='running_version'") == "$version" ]]
 [[ $(sqlite3 "$DAVANDI_DATA_DIR/davandi.db" "SELECT count(*) FROM meta WHERE key IN ('last_try','youtube_last_try')") == 0 ]]
+# --no-open must leave review for the user on upgrade and never request it on a fresh install.
+pending=$(sqlite3 "$DAVANDI_DATA_DIR/davandi.db" "SELECT value FROM meta WHERE key='keychain_review_version'")
 if [[ ${DAVANDI_UPGRADE_TEST:-} == 1 ]]; then
+    [[ $pending == "$version" ]]
     [[ $(sqlite3 "$DAVANDI_DATA_DIR/davandi.db" "SELECT value FROM meta WHERE key='upgrade_fixture'") == kept ]]
     echo "Preserved the previous installation's data on $(uname -m)."
+else
+    [[ -z $pending ]]
 fi
 echo "Davandi $version started on $(uname -m) and served the dashboard and status API."
