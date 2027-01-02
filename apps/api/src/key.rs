@@ -6,6 +6,9 @@
 use anyhow::{Result, bail};
 use davandi_sources::youtube::Login;
 
+#[cfg(target_os = "macos")]
+pub mod access;
+
 /// Fine-grained keys can be limited to reading. Classic keys can't, so they are refused.
 pub fn check_format(key: &str) -> Result<()> {
     if key.starts_with("ghp_") || key.starts_with("gho_") {
@@ -26,6 +29,7 @@ pub fn check_format(key: &str) -> Result<()> {
 
 #[cfg(target_os = "macos")]
 mod system {
+    use super::access;
     use anyhow::{Context, Result};
     use security_framework::passwords;
 
@@ -38,6 +42,10 @@ mod system {
     }
 
     pub fn load(account: &str) -> Result<Option<String>> {
+        access::silent(account, || read(account))
+    }
+
+    pub(super) fn read(account: &str) -> Result<Option<String>> {
         match passwords::get_generic_password(SERVICE, account) {
             Ok(bytes) => Ok(Some(
                 String::from_utf8(bytes).context("the saved key is damaged")?,
@@ -48,20 +56,30 @@ mod system {
     }
 
     pub fn save(account: &str, secret: &str) -> Result<()> {
-        passwords::set_generic_password(SERVICE, account, secret.as_bytes())
-            .with_context(|| denied("save", account))
+        access::silent(account, || {
+            passwords::set_generic_password(SERVICE, account, secret.as_bytes())
+                .with_context(|| denied("save", account))
+        })
     }
 
     pub fn remove(account: &str) -> Result<()> {
-        match passwords::delete_generic_password(SERVICE, account) {
-            Err(e) if e.code() != NOT_FOUND => Err(e).with_context(|| denied("remove", account)),
-            _ => Ok(()),
-        }
+        access::silent(account, || {
+            match passwords::delete_generic_password(SERVICE, account) {
+                Err(e) if e.code() != NOT_FOUND => {
+                    Err(e).with_context(|| denied("remove", account))
+                }
+                _ => Ok(()),
+            }
+        })
     }
 
     fn denied(what: &str, account: &str) -> String {
-        let account = account.trim_start_matches("post_");
-        format!("the Mac's Keychain didn't let Davandi {what} your {account} key")
+        let kind = match account {
+            super::GITHUB_ACCOUNT => "GitHub",
+            super::YOUTUBE_ACCOUNT => "YouTube",
+            _ => "posting",
+        };
+        format!("Keychain didn't let Davandi {what} your {kind} sign-in. Check Settings → General.")
     }
 }
 
@@ -228,19 +246,27 @@ mod tests {
     fn keychain_upgrade() -> anyhow::Result<()> {
         use super::system;
         use anyhow::ensure;
-        use security_framework::{base::Error, os::macos::keychain::SecKeychain};
+        use security_framework::os::macos::keychain::SecKeychain;
         use std::env::var;
 
         ensure!(var("GITHUB_ACTIONS")? == "true" && var("RUNNER_ENVIRONMENT")? == "github-hosted");
         let id = var("DAVANDI_PROBE_ID")?;
         ensure!(id.len() == 32 && id.bytes().all(|b| b.is_ascii_hexdigit()));
-        let account = format!("release-test-{id}");
+        let account = format!("post_x_{id}");
         let sample = format!("fixture-{id}");
         let step = var("DAVANDI_PROBE_STEP")?;
         // Changing this compile-time flag changes the signed executable, as an update does.
         let updated = option_env!("DAVANDI_PROBE_UPDATE").is_some();
         ensure!(updated == step.starts_with("new-"));
-        let _no_prompts = SecKeychain::disable_user_interaction()?;
+        super::access::silent(&account, || {
+            ensure!(!SecKeychain::user_interaction_allowed()?);
+            ensure!(
+                !std::thread::spawn(SecKeychain::user_interaction_allowed)
+                    .join()
+                    .unwrap()?
+            );
+            Ok(())
+        })?;
         if matches!(step.as_str(), "save" | "new-save") {
             ensure!(system::load(&account)?.is_none());
             system::save(&account, &sample)?;
@@ -252,9 +278,21 @@ mod tests {
             ),
             Err(error) => {
                 // Only the cross-build read may require fresh authorisation.
-                let code = error.downcast_ref::<Error>().map(|e| e.code());
-                if step == "new-upgrade" && matches!(code, Some(-25293 | -25308 | -25315)) {
-                    println!("Keychain read blocked with prompts disabled ({code:?})");
+                if step == "new-upgrade" && super::access::blocked(&error) {
+                    ensure!(super::access::is_blocked(&account));
+                    let db = davandi_history::db::Db::in_memory();
+                    let saved = serde_json::json!([{"key":id,"name":"Fixture"}]);
+                    db.set_meta(
+                        &davandi_posting::platforms::others("x"),
+                        Some(&saved.to_string()),
+                    )?;
+                    let pending = super::access::pending(&db)?;
+                    ensure!(pending.as_array().is_some_and(|items| items.len() == 1));
+                    ensure!(
+                        !pending.to_string().contains(&sample)
+                            && !pending.to_string().contains(&account)
+                    );
+                    println!("Keychain read blocked with prompts disabled. Recovery offered.");
                     return Ok(());
                 }
                 return Err(error);

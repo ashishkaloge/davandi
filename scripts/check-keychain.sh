@@ -49,9 +49,8 @@ probe new new-save
 probe new new-cleanup
 case "$output" in
     *"Keychain fixture verified"*) result="The updated ad hoc build read the saved test item without a prompt." ;;
-    *"Keychain read blocked with prompts disabled"*)
-        result="Each build read its own saved item. macOS blocked the updated build from reading the old item with prompts disabled. Interactive access is unverified."
-        echo "::warning::$result"
+    *"Keychain read blocked with prompts disabled. Recovery offered."*)
+        result="Both builds read their own items silently. The update recognised blocked access without a prompt and offered manual recovery. The old item survived. Interactive consent requires a person."
         ;;
     *) exit 1 ;;
 esac

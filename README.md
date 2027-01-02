@@ -364,8 +364,14 @@ If an agent started it in the background, quit that dashboard before starting it
 run `davandi autostart on` again to restart the background copy and update the login item.
 
 After an update, start Davandi yourself and check your connected accounts before relying on scheduled posts.
-Your Mac may ask whether the new version can read saved sign-ins in the Keychain. If access stays blocked,
-you may need to reconnect the account. If an agent points to an old
+Davandi starts and works in the background without opening Keychain password dialogs. If your Mac blocks
+a saved sign-in, you can keep using your drafts. Scheduled posts that need that sign-in may miss their time.
+In **Settings → General**, choose **Review access** for the affected account if you want to restore access.
+Only enter a password in the macOS dialog you requested. You can decline. One-time permission may not
+carry over to background work. Check your accounts and any missed posts afterwards. Davandi does not
+resend missed posts automatically.
+
+If an agent points to an old
 version in Homebrew's Cellar, update its program path to the one shown by `which davandi`. Start a fresh chat.
 `davandi skills install` also brings a writing skill that you never changed up to date.
 

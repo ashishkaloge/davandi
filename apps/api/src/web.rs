@@ -32,7 +32,10 @@ use std::sync::Arc;
 struct Pages;
 
 pub fn app(syncer: Arc<Syncer>, port: u16) -> Router {
-    let api = Router::new()
+    let api = Router::new();
+    #[cfg(target_os = "macos")]
+    let api = api.route("/keychain/review", post(key::access::review));
+    let api = api
         .route("/status", get(status))
         .merge(crate::planning::routes())
         .merge(crate::library::routes())
@@ -214,12 +217,17 @@ fn offset(tz: Option<i32>) -> i32 {
 async fn status(State(app): App) -> Answer {
     let syncing = app.is_running();
     let status = with_db(&app, move |db| {
+        #[cfg(target_os = "macos")]
+        let keychain_blocked = key::access::pending(db)?;
+        #[cfg(not(target_os = "macos"))]
+        let keychain_blocked = json!([]);
         Ok(json!({
             "version": env!("CARGO_PKG_VERSION"),
             "updates": crate::update::status(db)?,
             "login": db.meta("github_login")?,
             "has_key": db.meta("has_key")?.is_some(),
             "can_save_key": key::can_save(),
+            "keychain_blocked": keychain_blocked,
             "key_expires": db.meta("github_key_expires")?,
             "last_sync": db.meta("last_sync")?,
             "last_error": db.meta("last_error")?,

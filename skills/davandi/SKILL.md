@@ -10,6 +10,9 @@ posts. You reach it through the `davandi` MCP tools.
 
 ## Account setup is always manual
 
+If macOS blocks a saved sign-in, explain that the user can review it in Settings → General.
+Never request access for them, ask for their password or approve a Keychain dialog. Check for missed posts before planning another send.
+
 Even when asked to do it, never create or convert a personal or business account, Page, channel,
 business portfolio, developer account or app. Never fill or submit forms, sign in, verify, accept
 terms, connect, reconnect, disconnect, change access or buy credits. Never automate these steps
