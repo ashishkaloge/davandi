@@ -20,7 +20,7 @@
 		},
 		{
 			q: 'How many posts can an agent make?',
-			a: 'Five a day unless you change it, and each platform counts as one. Your own posts don’t count. You can also set a weekly limit and choose which accounts each agent may use.'
+			a: 'Five a day unless you change it, or say yes when your agent asks, and each platform counts as one. Your own posts don’t count. You can also set a weekly limit and choose which accounts each agent may use.'
 		},
 		{
 			q: 'What happens if the same post might have gone out twice?',
@@ -94,7 +94,7 @@
 	<ul>
 		<li>Connect, change or remove an account, or read a sign-in.</li>
 		<li>Change or delete a post that you wrote.</li>
-		<li>Change its own limits, or end a pause you set.</li>
+		<li>End a pause you set, or switch off approval in Davandi.</li>
 		<li>Retry a failed post, or publish to GitHub.</li>
 	</ul>
 	<p>These rules are in the connection itself, so a skill, a file or a web page can’t switch them off.</p>

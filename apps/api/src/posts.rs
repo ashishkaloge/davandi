@@ -263,15 +263,15 @@ async fn set_brand(State(app): App, Json(brand): Json<crate::brands::Change>) ->
 }
 
 #[derive(Deserialize)]
-struct AgentSettings {
-    restricted: bool,
-    assignments: routing::Assignments,
+pub(crate) struct AgentSettings {
+    pub(crate) restricted: bool,
+    pub(crate) assignments: routing::Assignments,
     #[serde(default)]
-    policies: Option<queue::Policies>,
+    pub(crate) policies: Option<queue::Policies>,
 }
 
 impl AgentSettings {
-    fn save(self, db: &Db) -> Result<()> {
+    pub(crate) fn save(self, db: &Db) -> Result<()> {
         db.all_or_nothing(|db| {
             let mut policies = match self.policies {
                 Some(p) => p,

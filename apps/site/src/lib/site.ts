@@ -49,8 +49,8 @@ export const MCP: Page = {
 	name: 'MCP server',
 	heading: 'An MCP server that lets Claude or Codex post for you, after your yes',
 	title: 'MCP server to post on social media from your Mac | Davandi',
-	description: 'Connect Claude Code, Codex or another AI agent to LinkedIn, Threads, Bluesky, X and more. 23 tools on your own Mac, with your keys and your yes for each post.',
-	updated: '2027-01-01',
+	description: 'Connect Claude Code, Codex or another AI agent to LinkedIn, Threads, Bluesky, X and more. 24 tools on your own Mac, with your keys and your yes for each post.',
+	updated: '2027-01-02',
 	article: true
 };
 

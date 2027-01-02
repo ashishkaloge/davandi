@@ -88,6 +88,15 @@ pub struct WeeklyUsage {
     pub outside: u32,
 }
 
+impl WeeklyUsage {
+    pub fn exceeds_limit(&self, additional: u32) -> bool {
+        self.davandi
+            .saturating_add(self.outside)
+            .saturating_add(additional)
+            > self.limit
+    }
+}
+
 /// Both the settings page and the sending checks use local calendar dates.
 /// Find each midnight separately because the UTC offset may change midweek.
 pub fn weekly_usage(
@@ -158,10 +167,7 @@ pub fn check_week(
             except,
         )?;
         ensure!(
-            week.davandi
-                .saturating_add(week.outside)
-                .saturating_add(actions)
-                <= max,
+            !week.exceeds_limit(actions),
             "The weekly limit of {max} across these accounts would be exceeded. Check scheduled posts, attempts and activity outside Davandi in Settings → Posting."
         );
     }
