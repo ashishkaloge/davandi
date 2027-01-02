@@ -110,6 +110,9 @@
 						<Notice>{app.offline}</Notice>
 					{:else if app.status}
 						{#if path !== '/general'}<UpdateNotice />{/if}
+						{#if app.status.keychain_blocked?.length && path !== '/general'}
+							<Notice quiet>A saved sign-in needs attention in Settings → General. Scheduled posts using it may miss their time.</Notice>
+						{/if}
 						{#if app.status.has_key && app.status.last_error && app.github === 'on'}
 							<Notice>
 								GitHub's last update didn't finish. {app.status.last_error}

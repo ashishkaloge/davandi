@@ -85,6 +85,16 @@ impl Syncer {
     }
 
     async fn check_clock(&self) {
+        #[cfg(target_os = "macos")]
+        {
+            let db = Arc::clone(&self.db);
+            if !matches!(
+                tokio::task::spawn_blocking(move || key::access::check_saved(&db)).await,
+                Ok(Ok(()))
+            ) {
+                eprintln!("Couldn't check access to saved sign-ins.");
+            }
+        }
         loop {
             let db = Arc::clone(&self.db);
             let _ = tokio::task::spawn_blocking(move || say_what_is_due(&db)).await;
@@ -97,7 +107,7 @@ impl Syncer {
             let mut asked = false;
             if !SOURCES
                 .iter()
-                .any(|p| is_due(&lock(&self.db), Utc::now(), p))
+                .any(|p| should_sync(&lock(&self.db), Utc::now(), p, false))
             {
                 tokio::select! {
                     () = self.asked.notified() => asked = true,
@@ -116,9 +126,18 @@ impl Syncer {
 /// one never holds up the other. GitHub's has no prefix because it came first.
 const SOURCES: [&str; 2] = ["", "youtube_"];
 
+fn should_sync(db: &Db, now: DateTime<Utc>, prefix: &str, asked: bool) -> bool {
+    let flag = if prefix.is_empty() {
+        "has_key"
+    } else {
+        "youtube_connected"
+    };
+    matches!(db.meta(flag), Ok(Some(_))) && (asked || is_due(db, now, prefix))
+}
+
 fn sync_all(db: &Mutex<Db>, asked: bool) {
     for prefix in SOURCES {
-        if !asked && !is_due(&lock(db), Utc::now(), prefix) {
+        if !should_sync(&lock(db), Utc::now(), prefix, asked) {
             continue;
         }
         if let Err(e) = sync_once(db, prefix) {
@@ -312,6 +331,20 @@ fn keep_youtubes_rules(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn disconnected_sources_do_not_wake_or_read_the_keychain() -> Result<()> {
+        let db = Db::in_memory();
+        for asked in [false, true] {
+            for prefix in SOURCES {
+                assert!(!should_sync(&db, Utc::now(), prefix, asked));
+            }
+        }
+        db.set_meta("has_key", Some("1"))?;
+        assert!(should_sync(&db, Utc::now(), "", false));
+        assert!(!should_sync(&db, Utc::now(), "youtube_", true));
+        Ok(())
+    }
 
     #[test]
     fn syncs_hourly_and_retries_sooner_after_a_failure() {

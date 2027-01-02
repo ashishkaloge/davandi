@@ -186,10 +186,40 @@ async fn fake_github(seen: Shared) -> String {
     url
 }
 
+#[test]
+fn first_start_and_refresh_skip_unconnected_sources() {
+    let dir = common::sandbox();
+    // Unrelated old items must not turn a clean database into a connection.
+    std::fs::write(dir.join("keys/youtube"), "invalid fixture").unwrap();
+    std::fs::write(dir.join("keys/github"), [0xff]).unwrap();
+    let app = Davandi::start(&dir, &[]);
+    let status = app.wait_for(|_| true);
+    assert_eq!(status["keychain_blocked"], json!([]));
+    assert_eq!(status["has_key"], false);
+    assert_eq!(status["youtube"]["connected"], false);
+    assert_eq!(app.write("/api/refresh", true), 202);
+    #[cfg(target_os = "macos")]
+    {
+        assert_eq!(app.write("/api/keychain/review", false), 403);
+        let reply = app.send("POST", "/api/keychain/review", json!({"id":"invalid"}));
+        assert_eq!(reply.0, 403, "review needs the dashboard origin too");
+    }
+    let status = app.wait_for(|_| true);
+    assert!(status["last_error"].is_null() && status["youtube"]["last_error"].is_null());
+    let db = davandi_history::db::Db::open_read_only(&dir.join("davandi.db")).unwrap();
+    for key in ["last_try", "youtube_last_try"] {
+        assert_eq!(db.meta(key).unwrap(), None);
+    }
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn collects_shows_and_shares() {
     let dir = common::sandbox();
     std::fs::write(dir.join("keys/github"), KEY).unwrap();
+    davandi_history::db::Db::open(&dir.join("davandi.db"))
+        .unwrap()
+        .set_meta("has_key", Some("1"))
+        .unwrap();
     let seen = Shared::default();
     let github = fake_github(Arc::clone(&seen)).await;
     let app = Davandi::start(&dir, &[("DAVANDI_FAKE_GITHUB", &github)]);

@@ -178,6 +178,7 @@ export interface Updates {
 }
 
 export interface Status {
+	keychain_blocked?: { id: string; label: string }[];
 	version: string;
 	updates: Updates;
 	login: string | null;
@@ -398,6 +399,7 @@ export const api = {
 	pin: (name: string, pinned: boolean) =>
 		call(`/repos/${repoPath(name)}/pin`, send('PUT', { pinned })),
 	refresh: () => call('/refresh', send('POST')),
+	reviewAccess: (id: string) => call('/keychain/review', send('POST', { id })),
 	updates: (change: { on: boolean } | { skip: string }) => call<Updates>('/updates', send('PUT', change)),
 	startAtLogin: (on: boolean) => call('/autostart', send('PUT', { on })),
 	notify: (kind: NoteKind, on: boolean) => call('/notifications', send('PUT', { kind, on })),

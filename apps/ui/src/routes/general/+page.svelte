@@ -6,6 +6,7 @@
 	import { app, message } from '#lib/state.svelte.ts';
 
 	let error = $state('');
+	let reviewing = $state(false);
 	const s = $derived(app.status);
 
 	const update = $derived(s?.updates.available);
@@ -24,6 +25,21 @@
 <PlainPage note="How Davandi runs, and where it keeps your history.">
 	{#if error}<Notice>{error}</Notice>{/if}
 	{#if s}
+		{#if s.keychain_blocked?.length}
+			<Panel>
+				{#each s.keychain_blocked as entry (entry.id)}
+					<Row title={entry.label} note="Your Mac blocked this saved sign-in. Review access to open the macOS Keychain dialog. You can decline. Scheduled posts using this account may miss their time.">
+						{#snippet control()}
+							<Button disabled={reviewing} onclick={async () => {
+								reviewing = true;
+								await change(() => api.reviewAccess(entry.id));
+								reviewing = false;
+							}}>Review access</Button>
+						{/snippet}
+					</Row>
+				{/each}
+			</Panel>
+		{/if}
 		{#if s.starts_at_login !== null}
 			<Panel>
 				<Row title="Start at login" note="GitHub keeps views and clones for 14 days, so Davandi has to run at least that often. This takes effect at your next login.">
