@@ -10,7 +10,9 @@ posts. You reach it through the `davandi` MCP tools.
 
 ## Account setup is always manual
 
-If macOS blocks a saved sign-in, explain that the user can review it in Settings → General.
+When the user types `davandi` after an update or rebuild, macOS may ask for access to each blocked sign-in.
+If `check_account_health` reports `keychain_blocked`, flag the affected account and upcoming times.
+The user can retry in Settings → General → Review access. A blocked account is not ready to post.
 Never request access for them, ask for their password or approve a Keychain dialog. Check for missed posts before planning another send.
 
 Even when asked to do it, never create or convert a personal or business account, Page, channel,

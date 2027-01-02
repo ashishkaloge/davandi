@@ -258,6 +258,22 @@ mod tests {
         // Changing this compile-time flag changes the signed executable, as an update does.
         let updated = option_env!("DAVANDI_PROBE_UPDATE").is_some();
         ensure!(updated == step.starts_with("new-"));
+        // Both signed executables have the same version. Use the real startup
+        // decision on a disposable history, without answering a system dialog.
+        if matches!(step.as_str(), "save" | "read" | "new-upgrade") {
+            let path = std::path::PathBuf::from(var("DAVANDI_PROBE_DB")?);
+            ensure!(path.starts_with(var("RUNNER_TEMP")?));
+            let db = davandi_history::db::Db::open(&path)?;
+            if updated {
+                ensure!(!crate::update::started(&db, false)?);
+            }
+            let review = crate::update::started(&db, true)?;
+            ensure!(review == updated);
+            ensure!(!crate::update::started(&db, true)?);
+            if updated {
+                println!("Recognised the same-version rebuild once.");
+            }
+        }
         super::access::silent(&account, || {
             ensure!(!SecKeychain::user_interaction_allowed()?);
             ensure!(
@@ -286,7 +302,14 @@ mod tests {
                         &davandi_posting::platforms::others("x"),
                         Some(&saved.to_string()),
                     )?;
+                    let db = std::sync::Mutex::new(db);
+                    super::access::check_saved(&db, false)?;
+                    let db = davandi_history::lock(&db);
                     let pending = super::access::pending(&db)?;
+                    use crate::account_health::{Viewer, report};
+                    let health = report(&db, Viewer::Agent(None))?;
+                    ensure!(health["accounts"][0]["keychain_blocked"] == true);
+                    ensure!(health["accounts"][0]["ready"] == false);
                     ensure!(pending.as_array().is_some_and(|items| items.len() == 1));
                     ensure!(
                         !pending.to_string().contains(&sample)

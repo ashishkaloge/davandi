@@ -179,6 +179,7 @@ export interface Updates {
 
 export interface Status {
 	keychain_blocked?: { id: string; label: string }[];
+	keychain_checking?: boolean;
 	version: string;
 	updates: Updates;
 	login: string | null;
@@ -243,6 +244,7 @@ export interface AccountHealth {
 	key: string;
 	name: string | null;
 	ready: boolean;
+	keychain_blocked?: boolean;
 	paused: boolean;
 	problem: string | null;
 	ends_at: string | null;

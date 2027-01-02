@@ -71,15 +71,34 @@ pub fn routes() -> Router<Arc<Syncer>> {
 /// The dashboard says which version runs, for a chat that was open during the update.
 /// A background start leaves any upgrade review for the next manual launch.
 pub fn started(db: &Db, manual: bool) -> Result<bool> {
+    #[cfg(target_os = "macos")]
+    let build = manual.then(crate::startup::build_id).and_then(Result::ok);
+    #[cfg(not(target_os = "macos"))]
+    let build: Option<String> = None;
+    record_start(db, manual, build.as_deref())
+}
+
+fn record_start(db: &Db, manual: bool, build: Option<&str>) -> Result<bool> {
     const PENDING: &str = "keychain_review_version";
+    const BUILD: &str = "manual_build";
     let version = env!("CARGO_PKG_VERSION");
     db.all_or_nothing(|db| {
         let previous = db.meta(RUNNING)?.as_deref().and_then(parse);
+        // An existing installation from before build tracking needs one check too.
+        let rebuilt = if let Some(id) = build.filter(|_| manual) {
+            let changed = db.meta(BUILD)?.as_deref() != Some(id);
+            if changed {
+                db.set_meta(BUILD, Some(id))?;
+            }
+            previous == parse(version) && changed
+        } else {
+            false
+        };
         let updated = (previous.is_some() && previous < parse(version))
             || db.meta(PENDING)?.as_deref() == Some(version);
         db.set_meta(RUNNING, Some(version))?;
         db.set_meta(PENDING, (updated && !manual).then_some(version))?;
-        Ok(manual && updated)
+        Ok(manual && (updated || rebuilt))
     })
 }
 
@@ -281,7 +300,7 @@ mod tests {
     }
 
     #[test]
-    fn only_an_upgrade_counts_as_an_update() {
+    fn version_upgrade_waits_for_the_first_manual_start() {
         let db = Db::in_memory();
         assert!(!started(&db, true).unwrap());
         assert!(!started(&db, true).unwrap());
@@ -295,6 +314,22 @@ mod tests {
         assert!(!started(&db, true).unwrap());
         db.set_meta(RUNNING, Some("99.0.0")).unwrap();
         assert!(!started(&db, true).unwrap());
+    }
+
+    #[test]
+    fn rebuilt_binary_is_reviewed_once_even_with_the_same_version() -> Result<()> {
+        let db = Db::in_memory();
+        assert!(!record_start(&db, true, Some("first"))?);
+        assert!(!record_start(&db, true, Some("first"))?);
+        assert!(!record_start(&db, false, None)?);
+        assert!(record_start(&db, true, Some("second"))?);
+        assert!(!record_start(&db, true, Some("second"))?);
+        // 0.10.0 tracked just the version. An agent launch must not consume its review.
+        db.set_meta("manual_build", None)?;
+        assert!(!record_start(&db, false, None)?);
+        assert!(record_start(&db, true, Some("third"))?);
+        assert!(!record_start(&db, true, Some("third"))?);
+        Ok(())
     }
 
     #[test]

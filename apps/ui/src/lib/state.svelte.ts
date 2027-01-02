@@ -42,6 +42,9 @@ const saved = (key: string) => (typeof localStorage === 'undefined' ? null : loc
 /** Shared by every page. Only settings of this browser are kept in it; numbers stay in Davandi. */
 class App {
 	status = $state<Status | null>(null);
+	/** Refresh account health when a system dialog changes access, using the existing status poll. */
+	keychainVersion = $derived(this.status?.keychain_checking ? 'checking'
+		: this.status?.keychain_blocked?.map((item) => item.id).join(',') ?? '');
 	/** Set while Davandi itself can't be reached. */
 	offline = $state('');
 	repos = $state<RepoRow[]>([]);

@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
 	import { page } from '$app/state';
 	import { Button, Command, Notice, Panel, Row, Select, Switch } from '@davandi/ui/primitives';
 	import PlainPage from '#lib/PlainPage.svelte';
@@ -11,11 +10,14 @@
 	import { api, type AgentAccounts, type AgentPolicies } from '#lib/api.ts';
 	import { connectAt, PLATFORMS, type PlatformId } from '#lib/places.ts';
 	import { posts } from '#lib/posts.svelte.ts';
-	import { message } from '#lib/state.svelte.ts';
+	import { app, message } from '#lib/state.svelte.ts';
 
 	let error = $state('');
 	const rules = $derived(posts.rules);
-	onMount(() => void posts.read());
+	$effect(() => {
+		void app.keychainVersion;
+		void posts.read();
+	});
 
 	const requested = $derived(page.url.searchParams.get('agent') ?? '');
 	let agent = $derived(/^[a-z](?:[a-z0-9_-]{0,30}[a-z0-9])?$/.test(requested) && requested !== 'davandi' ? requested : 'claude');

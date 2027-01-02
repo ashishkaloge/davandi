@@ -40,6 +40,8 @@ pub enum Viewer<'a> {
 }
 
 pub fn report(db: &Db, viewer: Viewer<'_>) -> Result<Value> {
+    #[cfg(target_os = "macos")]
+    let access = crate::key::access::health(db)?;
     let pauses = Pauses::read(db)?;
     let limits = queue::limits(db)?;
     let policies = queue::policies(db)?;
@@ -91,18 +93,31 @@ pub fn report(db: &Db, viewer: Viewer<'_>) -> Result<Value> {
      -> Result<()> {
         let (pending, scheduled, next) = db.account_queue(platform, key)?;
         let ends_at = account.and_then(|a| a.account.ends_at);
+        #[cfg(target_os = "macos")]
+        let (checking, blocked) = match &access {
+            None => (true, false),
+            Some(ids) => (
+                false,
+                account.is_some() && crate::key::access::posting_blocked(db, ids, platform, key)?,
+            ),
+        };
+        #[cfg(not(target_os = "macos"))]
+        let (checking, blocked) = (false, false);
         let problem = match account {
             None => Some("Disconnected. Reconnect the original account."),
             Some(_) if ends_at.is_some_and(|at| at <= Utc::now()) => {
                 Some("Login expired. Reconnect this account.")
             }
             Some(a) if !a.is_ready() => Some("Check this connection in Davandi."),
+            Some(_) if checking => Some("Checking saved sign-in access."),
+            Some(_) if blocked => Some("macOS blocked this saved sign-in."),
             _ => None,
         };
         let paused = pauses.account(platform, key);
         result.push(json!({
             "platform":platform, "key":key, "name":account.map(|a| &a.account.name),
             "ready":problem.is_none(), "problem":problem, "ends_at":ends_at,
+            "keychain_blocked":blocked,
             "renew_idle":account.is_some_and(|a| a.account.renew_idle),
             "paused":paused, "pending":pending, "scheduled":scheduled,
             "next_at":next, "assignments":profiles

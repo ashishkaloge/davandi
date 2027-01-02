@@ -127,6 +127,8 @@ async fn serve(port: u16, open: bool) -> Result<()> {
     sync::expire_youtube(&mut lock(&db), chrono::Utc::now())?;
     let manual = open && std::io::stdin().is_terminal() && std::io::stderr().is_terminal();
     let manual_update = update::started(&lock(&db), manual)?;
+    #[cfg(target_os = "macos")]
+    key::access::begin_check(&lock(&db))?;
     posts::start(&db)?;
     let syncer = Arc::new(sync::Syncer::new(db));
     tokio::spawn(Arc::clone(&syncer).run(manual_update));

@@ -78,7 +78,7 @@ Only a release tells users that there is something new. The maintainer raises th
 The **Davandi for Mac** workflow builds and tests native Apple silicon and Intel archives. It cannot publish them.
 After the checks on main pass, use the two archives from that exact commit. Each includes the licence and
 `NOTICES.txt`, generated from both lockfiles, the fonts and the icon notices. Check the Keychain test summary
-for each Mac. Fresh installs and background starts must stay quiet. Only a manual launch after an upgrade
+for each Mac. Fresh installs and background starts must stay quiet. Only a manual launch after an update or rebuild
 or the user's request in Settings may open a Keychain dialog for a blocked sign-in.
 
 Publish both archives and their SHA-256 checksums together on the tagged GitHub Release. Update the

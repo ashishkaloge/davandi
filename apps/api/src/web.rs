@@ -219,8 +219,10 @@ async fn status(State(app): App) -> Answer {
     let status = with_db(&app, move |db| {
         #[cfg(target_os = "macos")]
         let keychain_blocked = key::access::pending(db)?;
+        #[cfg(target_os = "macos")]
+        let keychain_checking = key::access::health(db)?.is_none();
         #[cfg(not(target_os = "macos"))]
-        let keychain_blocked = json!([]);
+        let (keychain_blocked, keychain_checking) = (json!([]), false);
         Ok(json!({
             "version": env!("CARGO_PKG_VERSION"),
             "updates": crate::update::status(db)?,
@@ -228,6 +230,7 @@ async fn status(State(app): App) -> Answer {
             "has_key": db.meta("has_key")?.is_some(),
             "can_save_key": key::can_save(),
             "keychain_blocked": keychain_blocked,
+            "keychain_checking": keychain_checking,
             "key_expires": db.meta("github_key_expires")?,
             "last_sync": db.meta("last_sync")?,
             "last_error": db.meta("last_error")?,
